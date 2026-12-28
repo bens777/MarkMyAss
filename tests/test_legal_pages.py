@@ -180,8 +180,13 @@ def test_terms_of_sale_state_the_offer_exactly():
     # Liability.
     assert "does not promise" in en["legal.a6.p"] and "third parties" in en["legal.a6.p"] and "responsible" in en["legal.a6.p"]
     assert "ne garantit" in fr["legal.a6.p"] and "tiers" in fr["legal.a6.p"] and "responsable" in fr["legal.a6.p"]
+    # Acceptable use: own files only, no deception, duty to disclose AI unchanged.
+    assert en["legal.a7.h"] == "Article 7 – Acceptable use" and fr["legal.a7.h"] == "Article 7 – Utilisation autorisée"
+    assert "have the right to modify" in en["legal.a7.p"] and "le droit de modifier" in fr["legal.a7.p"]
+    assert "intent to deceive" in en["legal.a7.i1"] and "dans le but de tromper" in fr["legal.a7.i1"]
+    assert "does not release you" in en["legal.a7.label"] and "ne vous dispense pas" in fr["legal.a7.label"]
     # Governing law.
-    assert "French law" in en["legal.a7.p"] and fr["legal.a7.p"] == "Ces conditions sont régies par le droit français."
+    assert "French law" in en["legal.a8.p"] and fr["legal.a8.p"] == "Ces conditions sont régies par le droit français."
 
 
 def test_privacy_policy_describes_what_the_code_really_does():

@@ -11,6 +11,8 @@ All notable changes to MarkMyAss (engine name: GhostMark) are documented in this
 - **Purchase source** (`src`, closed list) stored in the metadata of the
   Checkout Session and of the payment. It also decides which page a customer
   who cancels returns to. Unknown values are ignored.
+- **Terms of sale: new Article 7, acceptable use.** "Governing law" becomes
+  Article 8.
 - **Optional question after payment**, kept as anonymous daily totals only.
   Read them with `ghostmark survey`. Privacy policy updated.
 
