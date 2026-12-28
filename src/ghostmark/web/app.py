@@ -77,6 +77,7 @@ from ghostmark.web.content_render import (
     render_article_page,
     render_markdown_to_html,
 )
+from ghostmark.web.landing import render_landing_pages
 from ghostmark.web.quota import Decision, FreeQuota
 from ghostmark.web.security_middleware import RateLimitMiddleware, SecurityHeadersMiddleware
 from ghostmark.web.seo import jsonld_script_tag, software_application_jsonld, website_jsonld
@@ -584,6 +585,14 @@ def create_app(config: WebConfig | None = None, *, batch_gateway: Any = None) ->
             _make_seo_route(_seo_slug, _seo_html),
             methods=["GET"],
             response_class=HTMLResponse,
+        )
+
+    # Bilingual landing pages, not launched yet (noindex): see ghostmark.web.landing.
+    for _landing_path, _landing_html in render_landing_pages(
+        base_path=config.base_path, public_url=config.public_url, nav_html=_ARTICLE_NAV_HTML
+    ).items():
+        app.add_api_route(
+            _landing_path, _make_seo_route(_landing_path, _landing_html), methods=["GET"], response_class=HTMLResponse
         )
 
     # --- AI Watermark Lab -------------------------------------------------------------
