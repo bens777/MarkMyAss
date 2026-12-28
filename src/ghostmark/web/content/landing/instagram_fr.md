@@ -20,12 +20,14 @@ Meta lit certains de ces signaux pour attribuer ses étiquettes. Une vraie photo
 
 Le 28 décembre 2026, nous avons publié deux fois la même vraie photo sur Instagram :
 
-- **Avec un marqueur IPTC « retouchée par IA » :** le menu de la publication affichait « Content in this post may have been modified with AI » (« Le contenu de cette publication a peut-être été modifié avec l'IA »).
+- **Avec des signaux IA dans le fichier** (un marqueur IPTC « retouchée par IA » et une signature C2PA) **:** le menu de la publication affichait « Content in this post may have been modified with AI » (« Le contenu de cette publication a peut-être été modifié avec l'IA »).
 - **Après nettoyage avec MarkMyAss :** aucune mention.
 
 [[CAPTURES]]
 
-Nous avions ajouté ce marqueur exprès pour le test. C'est un seul essai, pas une garantie : Instagram peut utiliser d'autres signaux ou changer ses règles.
+Nous avions ajouté le marqueur IPTC exprès pour le test. La signature C2PA venait de l'outil qui a préparé le fichier. Nous ne savons pas lequel des deux signaux a déclenché la mention.
+
+C'est un seul essai, pas une garantie : Instagram peut utiliser d'autres signaux ou changer ses règles.
 
 ## Comment vérifier votre photo
 

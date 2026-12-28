@@ -20,12 +20,14 @@ So the problem does not necessarily come from Shopify. It often comes from the f
 
 On December 28, 2026, we posted the same real photo on Instagram twice:
 
-- **With an IPTC "edited with AI" marker:** the post's menu showed "Content in this post may have been modified with AI".
+- **With AI signals in the file** (an IPTC "edited with AI" marker and a C2PA signature)**:** the post's menu showed "Content in this post may have been modified with AI".
 - **After cleaning with MarkMyAss:** no notice.
 
 [[CAPTURES]]
 
-We added the marker on purpose for this test. This is a single trial, not a guarantee: Instagram can use other signals or change its rules.
+We added the IPTC marker on purpose for this test. The C2PA signature came from the tool that prepared the file. We do not know which of the two signals triggered the notice.
+
+This is a single trial, not a guarantee: Instagram can use other signals or change its rules.
 
 ## Check your photos in 3 steps
 

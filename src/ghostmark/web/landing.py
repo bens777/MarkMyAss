@@ -28,8 +28,8 @@ LASTMOD = "2026-12-28"  # sitemap date: update it when the texts change
 CAPTURES_DIR = Path(__file__).parent / "static" / "art"
 CAPTURES = {
     "instagram-test-marked.webp": {
-        "fr": "Avec le marqueur : la mention apparaît dans le menu de la publication.",
-        "en": "With the marker: the notice appears in the post's menu.",
+        "fr": "Avec les signaux IA dans le fichier : la mention apparaît dans le menu de la publication.",
+        "en": "With the AI signals in the file: the notice appears in the post's menu.",
     },
     "instagram-test-cleaned.webp": {
         "fr": "Après nettoyage : aucune mention dans le menu.",
