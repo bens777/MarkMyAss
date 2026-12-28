@@ -3,7 +3,7 @@
 Dark is the canonical MarkMyAss identity: a fresh visitor gets dark
 regardless of prefers-color-scheme; light is an explicit, persisted
 choice (localStorage "markmyass-theme") applied before first paint by
-static/theme-init.js. The mobile header keeps the Moseisley CTA and the
+static/theme-init.js. The mobile header keeps the PixaCash CTA and the
 theme toggle OUTSIDE the hamburger.
 """
 
@@ -96,7 +96,7 @@ def test_secondary_nav_grouped_with_cta_and_toggle_outside(client):
         assert f'href="{href}"' in inner
     assert "github.com/bens777/MarkMyAss" in inner
     # CTA and theme toggle live OUTSIDE the collapsible group.
-    assert "moseisley.sh" not in inner
+    assert "pixacash.com" not in inner
     assert "theme-toggle" not in inner
     assert "nav-burger" not in inner
 
@@ -111,13 +111,10 @@ def test_burger_button_aria_wiring(client):
     assert '"Close navigation"' in js and '"Open navigation"' in js
 
 
-def test_moseisley_cta_url_and_label_unchanged(client):
+def test_pixacash_cta_url_and_label(client):
     html = client.get("/").text
-    assert (
-        'class="nav-cta" href="https://moseisley.sh/?utm_source=markmyass&amp;'
-        "utm_medium=navbar&amp;utm_campaign=acquisition" in html
-    )
+    assert 'class="nav-cta" href="https://pixacash.com"' in html
     # Short visible label on narrow screens, full accessible name always.
     m = re.search(r'<a class="nav-cta"[^>]*aria-label="([^"]*)"', html)
-    assert m and m.group(1) == "Get your AI crew"
-    assert "nav-cta-short" in html and "AI crew" in html
+    assert m and m.group(1) == "Try PixaCash"
+    assert "nav-cta-short" in html and "PixaCash →" in html and ">Try PixaCash<" in html

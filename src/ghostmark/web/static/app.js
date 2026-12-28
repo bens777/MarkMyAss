@@ -16,8 +16,8 @@
   // against the page's <base href>, which the server injects from
   // GHOSTMARK_BASE_PATH. That is what makes this page work whether it's
   // served at "/" (local `ghostmark ui`) or reverse-proxied under
-  // "/ghostmark/" (the public moseisley.sh deployment) -- see
-  // ghostmark.web.app._inject_base_href and DEPLOY_MOSEISLEY.md.
+  // "/ghostmark/" (a subpath deployment) -- see
+  // ghostmark.web.app._inject_base_href and DEPLOY.md.
   const API = {
     config: "api/config",
     inspectText: "api/inspect/text",
@@ -103,6 +103,7 @@
   const explainPanel = el("explain-panel");
   const explainList = el("explain-list");
   const cleanTable = el("clean-table");
+  const lotLeft = el("lot-left");
   const verifyBeforeTable = el("verify-before-table");
   const verifyAfterTable = el("verify-after-table");
   const exiftoolPanel = el("exiftool-panel");
@@ -120,7 +121,7 @@
   const receiptHtml = el("receipt-html");
   const receiptTxt = el("receipt-txt");
   const labTeaser = el("lab-teaser");
-  const moseisleyCta = el("moseisley-cta");
+  const pixacashCta = el("pixacash-cta");
   // Deep Reprocess (pixel-level) controls.
   const btnReprocessOpen = el("btn-reprocess-open");
   const reprocessSection = el("reprocess-section");
@@ -569,13 +570,21 @@
   async function doClean() {
     const restoreClean = withLoadingLabel(btnClean, t("Clearing the deck…", "On vide le pont…"));
     try {
+      clearError();
       const resp = await fetch(API.clean(state.sessionId), { method: "POST" });
       if (!resp.ok) {
         const body = await safeJson(resp);
+        if (resp.status === 402) {
+          // Today's free clean is used: show the payment message in the page
+          // (file and pasted text alike), never the raw JSON.
+          showQuotaUsed(body);
+          return;
+        }
         showError(body.detail || t(`Clean failed (${resp.status}).`, `Échec du nettoyage (${resp.status}).`));
         return;
       }
       const data = await resp.json();
+      showLotLeft(data.lot);
       renderCleanActions(cleanTable, data.actions);
       if (state.mode === "text") {
         cleanedTextOutput.value = data.cleaned_text || "";
@@ -593,6 +602,17 @@
     } finally {
       restoreClean();
     }
+  }
+
+  // After a cleaning paid by the lot: "N cleanings left, valid until HH:MM".
+  function showLotLeft(lot) {
+    if (!lotLeft) return;
+    if (!lot || !lot.valid_until) {
+      lotLeft.classList.add("hidden");
+      return;
+    }
+    lotLeft.textContent = MMA.lotStatusText(lot.cleanings_left, lot.valid_until, MMA.locale);
+    lotLeft.classList.remove("hidden");
   }
 
   function renderMetricRows(container, metrics, extra) {
@@ -640,6 +660,10 @@
       const resp = await fetch(API.reprocess(state.sessionId, profile, fmt), { method: "POST" });
       if (!resp.ok) {
         const body = await safeJson(resp);
+        if (resp.status === 402) {
+          showQuotaUsed(body);
+          return;
+        }
         if (reprocessError) {
           reprocessError.textContent = body.detail || t(`Reprocess failed (${resp.status}).`, `Échec du retraitement (${resp.status}).`);
           reprocessError.classList.remove("hidden");
@@ -647,6 +671,7 @@
         return;
       }
       const data = await resp.json();
+      showLotLeft(data.lot);
       renderDetections(reprocessFileTable, data.file_level.detections);
       const extra = [
         [t("Profile", "Profil"), `${data.profile} → ${data.output_format}`],
@@ -662,6 +687,141 @@
       }
     } finally {
       restore();
+    }
+  }
+
+  // Free daily quota: enforced when cleaning (POST /api/clean answers 402 once
+  // today's free clean is used), never on the download itself.
+  // The 402 opens a modal dialog right away. Nothing in the page is touched
+  // (session, pasted text and chosen file stay in place) so the user can pay
+  // -- the checkout opens in a new tab -- then come back and click Clean again.
+  let quotaDialog = null;
+
+  function showQuotaUsed(info) {
+    info = info || {};
+    closeQuotaDialog(false);
+    const cents = Number(info.price_cents) || 199;
+    const price = isFr ? `${(cents / 100).toFixed(2).replace(".", ",")} €` : `€${(cents / 100).toFixed(2)}`;
+    const credits = info.credits || 5;
+    const hours = info.lot_hours || 24;
+    const isText = state.mode === "text";
+    const previouslyFocused = document.activeElement;
+    const lot = info.lot || null;
+    const offer = t(
+      `${credits} cleanings within ${hours} h for ${price}`,
+      `${credits} nettoyages pendant ${hours} h pour ${price}`
+    );
+
+    let titleText;
+    let bodyText;
+    if (info.code === "lot_exhausted" || info.code === "lot_expired") {
+      const expired = info.code === "lot_expired";
+      const total = (lot && lot.credits_total) || credits;
+      titleText = expired
+        ? t(`Your lot of ${total} cleanings has expired`, `Votre lot de ${total} nettoyages a expiré`)
+        : t(`Your lot of ${total} cleanings is used up`, `Votre lot de ${total} nettoyages est utilisé`);
+      // "N cleanings left, valid until HH:MM" (an expired lot reports when it ended).
+      const status = lot && lot.valid_until
+        ? (expired
+          ? t(`It ended at ${MMA.formatUntil(lot.valid_until, MMA.locale)}.`, `Il s'est terminé à ${MMA.formatUntil(lot.valid_until, MMA.locale)}.`)
+          : MMA.lotStatusText(lot.cleanings_left, lot.valid_until, MMA.locale) + ".")
+        : "";
+      bodyText = `${status} ${t(`To continue with this ${isText ? "text" : "file"}: ${offer}.`, `Pour continuer avec ${isText ? "ce texte" : "ce fichier"} : ${offer}.`)}`.trim();
+    } else {
+      titleText = t("Your free clean for today is used", "Votre nettoyage gratuit du jour est utilisé");
+      bodyText = t(
+        `To continue with this ${isText ? "text" : "file"}: ${offer}. Your first clean of the day stays free every day.`,
+        `Pour continuer avec ${isText ? "ce texte" : "ce fichier"} : ${offer}. Votre premier nettoyage du jour reste gratuit chaque jour.`
+      );
+    }
+
+    const backdrop = document.createElement("div");
+    backdrop.className = "modal-backdrop";
+    backdrop.id = "quota-modal";
+
+    const dialog = document.createElement("div");
+    dialog.className = "modal";
+    dialog.setAttribute("role", "dialog");
+    dialog.setAttribute("aria-modal", "true");
+    dialog.setAttribute("aria-labelledby", "quota-modal-title");
+    dialog.setAttribute("aria-describedby", "quota-modal-body");
+    dialog.tabIndex = -1;
+
+    const title = document.createElement("h2");
+    title.id = "quota-modal-title";
+    title.className = "modal-title";
+    title.textContent = titleText;
+
+    const body = document.createElement("p");
+    body.id = "quota-modal-body";
+    body.className = "modal-body";
+    body.textContent = bodyText;
+
+    const actions = document.createElement("div");
+    actions.className = "modal-actions";
+
+    const pay = document.createElement("a");
+    pay.className = "btn primary";
+    pay.href = info.checkout_url || "batch";
+    // New tab: this page keeps the user's file/text, so they can pay and retry.
+    pay.target = "_blank";
+    pay.rel = "noopener";
+    pay.textContent = t(`Pay ${price} and continue`, `Payer ${price} et continuer`);
+
+    const close = document.createElement("button");
+    close.type = "button";
+    close.className = "btn secondary";
+    close.textContent = t("Close", "Fermer");
+
+    actions.append(pay, close);
+    dialog.append(title, body, actions);
+    backdrop.appendChild(dialog);
+    document.body.appendChild(backdrop);
+    document.body.classList.add("modal-open");
+
+    function onKeydown(ev) {
+      if (ev.key === "Escape") {
+        ev.preventDefault();
+        closeQuotaDialog(true);
+        return;
+      }
+      if (ev.key !== "Tab") return;
+      // Focus trap: cycle between the dialog's focusable controls only.
+      const items = [pay, close];
+      const first = items[0];
+      const last = items[items.length - 1];
+      const active = document.activeElement;
+      if (!dialog.contains(active)) {
+        ev.preventDefault();
+        first.focus();
+      } else if (ev.shiftKey && (active === first || active === dialog)) {
+        ev.preventDefault();
+        last.focus();
+      } else if (!ev.shiftKey && active === last) {
+        ev.preventDefault();
+        first.focus();
+      }
+    }
+    // Backdrop click closes; clicks inside the dialog do not.
+    backdrop.addEventListener("mousedown", (ev) => {
+      if (ev.target === backdrop) closeQuotaDialog(true);
+    });
+    close.addEventListener("click", () => closeQuotaDialog(true));
+    document.addEventListener("keydown", onKeydown, true);
+
+    quotaDialog = { backdrop, onKeydown, previouslyFocused };
+    pay.focus();
+  }
+
+  function closeQuotaDialog(restoreFocus) {
+    if (!quotaDialog) return;
+    const { backdrop, onKeydown, previouslyFocused } = quotaDialog;
+    quotaDialog = null;
+    document.removeEventListener("keydown", onKeydown, true);
+    backdrop.remove();
+    document.body.classList.remove("modal-open");
+    if (restoreFocus && previouslyFocused && document.contains(previouslyFocused)) {
+      previouslyFocused.focus();
     }
   }
 
@@ -692,9 +852,9 @@
       receiptTxt.href = API.receiptDownload(state.sessionId, "txt");
       receiptDownloads.classList.remove("hidden");
       labTeaser.classList.remove("hidden");
-      // Value first, Moseisley second: this card only appears after the
+      // Value first, PixaCash second: this card only appears after the
       // user already has their verified result, download and receipts.
-      if (moseisleyCta) moseisleyCta.classList.remove("hidden");
+      if (pixacashCta) pixacashCta.classList.remove("hidden");
     } catch (err) {
       showError(String(err));
     } finally {
@@ -780,7 +940,7 @@
   }
 
   // --- Mobile hamburger navigation -------------------------------------------
-  // Compact dropdown for the secondary nav links only; the Moseisley CTA
+  // Compact dropdown for the secondary nav links only; the PixaCash CTA
   // and theme toggle always stay visible in the header bar. Closes on
   // link click, Escape (focus returns to the button), and outside click.
   const navBurger = el("nav-burger");

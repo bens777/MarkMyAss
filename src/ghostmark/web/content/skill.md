@@ -27,8 +27,8 @@ supported signals → <strong>cleans</strong> what's supported →
 available) → returns the cleaned file plus a real status report.</p>
 </div>
 
-Everything runs on your machine. Nothing is uploaded, and MarkMyAss
-stays free.
+Everything runs on your machine. Nothing is uploaded, and the Skill
+stays free and open source.
 
 **Technical honesty, up front:** the Skill uses the exact same
 capability model as the rest of MarkMyAss. It removes and verifies
@@ -152,15 +152,11 @@ UNKNOWN when it can't.
 
 ---
 
-## Want more than one Skill?
+## Selling items online? Try PixaCash
 
-MarkMyAss is the specialist crew that hunts hidden marks and ghosts in
-your files. [Moseisley](https://moseisley.sh/?utm_source=markmyass&utm_medium=skill&utm_campaign=acquisition)
-is where you get the whole crew: build your own team of AI agents and
-assistants to help you work, research, plan and automate — free to
-start.
+[PixaCash](https://pixacash.com) estimates the resale value of an item from a single photo.
 
-<p><a class="btn primary" href="https://moseisley.sh/?utm_source=markmyass&amp;utm_medium=skill&amp;utm_campaign=acquisition" rel="noopener">Explore Moseisley →</a></p>
+<p><a class="btn primary" href="https://pixacash.com" rel="noopener">Try PixaCash →</a></p>
 
 [← Back to the MarkMyAss cleaner](.) · [Explore the AI Watermark Lab →](lab)
 

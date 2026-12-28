@@ -3,7 +3,7 @@
 # MarkMyAss itself is NEVER exposed directly to the internet -- it only
 # listens on 127.0.0.1 on the host, and a reverse proxy (Caddy; see
 # deploy/Caddyfile.snippet) is the sole public entry point. See
-# DEPLOY_MOSEISLEY.md for the full, plain-language deployment steps.
+# DEPLOY.md for the full, plain-language deployment steps.
 #
 # GHOSTMARK_BASE_PATH is "/" here because MarkMyAss lives on its own
 # apex domain (https://markmyass.com; www redirects there permanently,
@@ -38,6 +38,14 @@ services:
       # below (survives restarts). Only the homepage social-proof counts
       # are stored here -- never any uploaded file.
       GHOSTMARK_STATS_DB: "/data/stats.db"
+      # Optional daily limit on the free download. These (and the batch/Stripe
+      # variables) only reach the container if listed here: a value that sits
+      # in the host shell or .env but is not interpolated below is NOT seen
+      # by the app. Check `docker compose logs` for "free quota enabled".
+      GHOSTMARK_FREE_CLEANS_PER_DAY: "${GHOSTMARK_FREE_CLEANS_PER_DAY:-0}"
+      GHOSTMARK_QUOTA_SECRET: "${GHOSTMARK_QUOTA_SECRET:-}"
+      # Days a paid batch lot (and its gm_p pass) stays usable after payment.
+      GHOSTMARK_LOT_DAYS: "${GHOSTMARK_LOT_DAYS:-7}"
     # Basic resource safeguards so one bad actor can't exhaust the host.
     mem_limit: 512m
     # CPU-bound work (image decode/reprocess, hidden-unicode cleaning) is

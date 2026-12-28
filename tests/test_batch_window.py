@@ -1,4 +1,4 @@
-"""The 24-hour window of the paid batch lot (ghostmark.web.batch).
+"""The 24-hour payment window of the paid lot (GHOSTMARK_LOT_HOURS, default 24) (ghostmark.web.batch).
 
 Rule under test: after a Stripe-confirmed payment the customer has 24 hours,
 counted from the Checkout Session's own `created` time, to process and
@@ -34,10 +34,10 @@ PRICE_CENTS = 199
 PAID_AT = 1_800_000_000  # Stripe `created` (unix seconds) of the test session
 HOUR = 3600
 DAY = 24 * HOUR
-FR_EXPIRED = "Ce paiement a expiré. Le lot devait être traité dans les 24 heures suivant le paiement."
-EN_EXPIRED = "This payment has expired. The lot had to be processed within 24 hours of payment."
-FR_WINDOW = "Vous avez 24 heures après le paiement pour terminer ce lot."
-EN_WINDOW = "You have 24 hours after payment to complete this batch."
+FR_EXPIRED = "Ce paiement a expiré. Le lot devait être utilisé dans le délai de validité suivant le paiement."
+EN_EXPIRED = "This payment has expired. The lot had to be used within 24 hours of payment."
+FR_WINDOW = "Vos nettoyages sont valables <span class='offer-hours'>24</span> h à partir du paiement."
+EN_WINDOW = 'Your cleanings are valid <span class="offer-hours">24</span> h from payment.'
 
 
 def _session(session_id=CS, **overrides):
@@ -426,7 +426,7 @@ def test_existing_database_is_migrated_in_place_without_losing_payments(tmp):
     try:
         with sqlite3.connect(db) as conn:
             cols = [r[1] for r in conn.execute("PRAGMA table_info(batch_payments)")]
-            assert cols == ["id", "stripe_session_id", "status", "created_at", "finalized_at", "paid_at"]
+            assert cols == ["id", "stripe_session_id", "status", "created_at", "finalized_at", "paid_at", "credits_total", "credits_used"]
             rows = conn.execute("SELECT stripe_session_id, status, created_at, finalized_at, paid_at FROM batch_payments ORDER BY id").fetchall()
         assert rows == [
             ("cs_old_open", "processing", PAID_AT + 600, None, None),
@@ -452,7 +452,7 @@ def test_existing_database_is_migrated_in_place_without_losing_payments(tmp):
     try:
         with sqlite3.connect(db) as conn:
             assert conn.execute("SELECT COUNT(*) FROM batch_payments").fetchone()[0] == 2
-            assert len(conn.execute("PRAGMA table_info(batch_payments)").fetchall()) == 6
+            assert len(conn.execute("PRAGMA table_info(batch_payments)").fetchall()) == 8
     finally:
         client.__exit__(None, None, None)
 
@@ -477,9 +477,9 @@ def test_window_texts_exist_in_french_and_english():
     assert fr["batch.err.payment_expired"] == FR_EXPIRED  # the English detail is asserted by _expired()
     # Before payment: the window is announced on the offer itself.
     buy = html.split('id="view-buy"')[1].split("</section>")[0]
-    assert "24</span> hours after payment" in buy and buy.count("offer-window") == 2
-    assert "hours after payment to finish the lot" in buy  # terms line under the button
-    assert "24</span> heures après le paiement" in fr["batch.buy.fact6"] and "offer-window" in fr["batch.buy.terms"]
+    assert '<span class="offer-hours">24</span> h from payment' in buy and buy.count("offer-hours") >= 3
+    assert "h from payment · " in buy  # terms line under the button
+    assert "24</span> h à partir du paiement" in fr["batch.buy.fact6"] and "offer-hours" in fr["batch.buy.terms"]
     assert "ZIP" in fr["batch.buy.fact6"] and "offer-zip-hours" in fr["batch.buy.fact6"]
 
 
@@ -491,13 +491,13 @@ def test_window_texts_are_served_and_translated_end_to_end(tmp):
         # The French comes from the shared dictionary, applied by i18n-apply.js.
         assert 'src="static/i18n-fr.js"' in page and 'data-i18n="batch.lot.window"' in page
         offer = client.get("/api/batch/offer").json()
-        assert offer["window_hours"] == 24 and offer["zip_hours"] == 1
-        assert offer["price_cents"] == 199 and offer["min_files"] == 2 and offer["max_files"] == 50
+        assert offer["window_hours"] == 24 and offer["credits"] == 50 and offer["zip_hours"] == 1
+        assert offer["price_cents"] == 199 and offer["min_files"] == 1 and offer["max_files"] == 50
         assert offer["max_upload_mb"] == 10 and offer["max_total_mb"] == 64
     finally:
         client.__exit__(None, None, None)
     js = (STATIC / "batch.js").read_text(encoding="utf-8")
-    assert 'set("offer-window", String(offer.window_hours))' in js
+    assert 'set("offer-hours", String(offer.window_hours))' in js
     assert "resp.status === 410" in js  # the page stops the lot and shows the expiry text
 
 
@@ -522,6 +522,6 @@ def test_free_single_file_flow_is_unchanged_by_the_window(tmp):
 
 
 def test_batch_module_constants_unchanged():
-    assert batch_module.BATCH_WINDOW_SECONDS == 24 * 3600
+    assert batch_module.BATCH_WINDOW_SECONDS == 24 * 3600  # the default; the live value is WebConfig.lot_hours
     assert batch_module.RESULT_TTL_SECONDS == 3600
-    assert batch_module.BATCH_MIN_FILES == 2 and batch_module.BATCH_MAX_TOTAL_MB == 64
+    assert batch_module.BATCH_MIN_FILES == 1 and batch_module.BATCH_MAX_TOTAL_MB == 64

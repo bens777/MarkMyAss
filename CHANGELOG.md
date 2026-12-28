@@ -6,20 +6,59 @@ All notable changes to MarkMyAss (engine name: GhostMark) are documented in this
 
 ### Added
 
-- Opt-in paid **batch lot** (`ghostmark.web.batch`, `GHOSTMARK_BATCH_ENABLED`,
-  off by default, hosted mode only): one Stripe Checkout payment (one-time,
-  price from `GHOSTMARK_STRIPE_PRICE_ID`, re-verified server-side against
-  `GHOSTMARK_BATCH_PRICE_CENTS` EUR) lets a visitor clean 2 to 50 images/PDFs
-  with the existing cleaners, verifiers and receipts and download every
-  success as one ZIP. No account, credits or e-mail: the Stripe session is
-  verified with Stripe's API and recorded once in a single `batch_payments`
-  table; one payment finalizes exactly one lot, and failed or rejected files
-  can be retried before that for free. The customer has 24 hours after the
-  Stripe payment (the Checkout Session's own `created` time, stored as
-  `paid_at`; the column is added to existing databases automatically) to
-  process and finalize the lot, reopening the same confirmation link as
-  needed -- past that, HTTP 410. The ZIP stays downloadable for one hour
-  from its creation, then 410. The free single-file tool is unchanged.
+- **Optional daily limit on free cleanings**
+  (`GHOSTMARK_FREE_CLEANS_PER_DAY`, default `0` = unlimited, behaviour
+  unchanged). One free cleaning per day and per browser, enforced by
+  HMAC-signed cookies (`gm_q`: UTC date + counter, `HttpOnly`,
+  `SameSite=Lax`; signing key `GHOSTMARK_QUOTA_SECRET`) -- no IP, no
+  identifier and nothing stored server-side. It applies to every
+  `POST /api/clean/{id}` -- uploaded files AND pasted text, whether or not
+  a marking was detected -- and counts each successful cleaning; `gm_q` is
+  set on that response. Past the limit `/api/clean` answers HTTP 402 with
+  the existing `/batch` checkout page and the homepage shows a bilingual
+  (EN/FR) payment popup (modal dialog, never raw JSON), in file and text mode. Re-cleaning or reprocessing
+  the same session costs no extra credit (a reprocess of a never-cleaned
+  session counts as a cleaning, so it cannot bypass the limit);
+  inspection, verification, receipts and `/api/download` are never limited.
+  A user with an active paid lot (not expired, cleanings left) is covered by
+  it once today's free clean is used (see "Paid lot" below).
+  Active only when the secret is set and the batch offer is available; the
+  state is logged at startup (`free quota enabled: limit=N`) and
+  `docker-compose.prod.yml` now forwards both variables. Tests:
+  `tests/test_free_quota.py`. `PRIVACY.md` and the privacy page updated.
+- **Neutral credit line and a PixaCash recommendation.** MarkMyAss is no
+  longer attributed to any organization (footer, JSON-LD, `llms.txt`,
+  README, Skill page: "Free and open source"). PixaCash
+  (`https://pixacash.com`, a resale app that estimates an item's resale value
+  from a photo) is only recommended: navbar button, homepage card,
+  post-verify card, `llms.txt`, Skill page. The deployment guide is now
+  `DEPLOY.md`.
+- Opt-in **paid lot: 5 cleanings for 24 h for EUR 1.99** (`ghostmark.web.batch`,
+  `GHOSTMARK_BATCH_ENABLED`, off by default, hosted mode only). One Stripe
+  Checkout payment (one-time, price from `GHOSTMARK_STRIPE_PRICE_ID`,
+  re-verified server-side against `GHOSTMARK_BATCH_PRICE_CENTS` EUR) buys
+  `GHOSTMARK_BATCH_MAX_FILES` cleanings (default 5, replaces the former 50)
+  valid `GHOSTMARK_LOT_HOURS` hours (default 24, bounds 1-72) from the Stripe
+  payment's own `created` time (stored as `paid_at`). The legacy
+  `GHOSTMARK_LOT_DAYS` is still read when `GHOSTMARK_LOT_HOURS` is absent
+  (days x 24, capped at 72 h). Each file or pasted text counts for one
+  cleaning; cleaning or reprocessing the same session again and a cleaning
+  that fails are free. Cleanings are usable in the single-file tool (once
+  today's free clean is used) and, for images/PDFs, on the batch page, which
+  still builds one ZIP (kept one hour) from the finished files. The counter
+  lives server side in `commerce.db` (`batch_payments.credits_total` /
+  `credits_used`, plus a `lot_cleans` table of one-way session hashes; added
+  to existing databases automatically -- an old finalized lot becomes spent,
+  any other gets the configured count), never in a cookie: `gm_p` only names
+  the payment. When the lot is used up or expired, `/api/clean` answers 402
+  with code `lot_exhausted` / `lot_expired` and the popup says so, with
+  "N cleanings left, valid until HH:MM" (also on the success page).
+  `/batch/recover?session_id=cs_...` (the "keep this link" box on the success
+  page) re-issues `gm_p` in any browser while the lot is neither expired nor
+  used up. No account or e-mail: the Stripe session is verified with Stripe's
+  API and recorded once. Past the window, HTTP 410. The free single-file tool
+  is unchanged. Tests: `tests/test_lot_credits.py`, `tests/test_free_quota.py`,
+  `tests/test_quota_modal.py`.
 
 ## [Unreleased]
 
@@ -65,8 +104,8 @@ All notable changes to MarkMyAss (engine name: GhostMark) are documented in this
 
 ### Changed
 
-- **Production domain migrated to `https://markmyass.com`** (previously
-  `https://ghostmark.moseisley.sh`). The apex domain is the only
+- **Production domain migrated to `https://markmyass.com`** (previously a
+  dedicated subdomain of the former host). The apex domain is the only
   canonical host -- `www.markmyass.com` permanently redirects to it (see
   `deploy/Caddyfile.snippet`). `GHOSTMARK_PUBLIC_URL` remains the
   runtime source of truth; canonical URLs, sitemap.xml, robots.txt and
@@ -89,7 +128,7 @@ manual Search Console steps this enables.
 
 ### Added
 
-- **New canonical hostname**: `https://ghostmark.moseisley.sh`
+- **New canonical hostname**: a dedicated subdomain
   (historical -- superseded by `https://markmyass.com`, see Unreleased).
   `WebConfig`'s default `public_url` now points there (root base path);
   the existing subpath deployment style
@@ -249,7 +288,7 @@ independent check, a reproducible corpus, or an honest "unverified"/
 
 ## [0.2.0] - 2026-08-12
 
-Adds a production-ready public web deployment (moseisley.sh/ghostmark)
+Adds a production-ready public web deployment (subpath deployment, `/ghostmark`)
 alongside the existing local CLI/UI, plus a real independent-verification
 model backed by ExifTool.
 
@@ -285,7 +324,7 @@ model backed by ExifTool.
     server-injected `<base href>` and fully relative frontend URLs, so
     the same app works at `/` locally and `/ghostmark/` when hosted.
   - `GHOSTMARK_MODE=hosted` switches the UI's privacy copy to the
-    accurate hosted-deployment policy and reveals the Moseisley.sh promo
+    accurate hosted-deployment policy and reveals the promo
     elements (hidden entirely in local mode).
   - Security hardening for public exposure: per-IP rate limiting,
     a concurrent-job cap with per-job timeouts, security response
@@ -297,7 +336,7 @@ model backed by ExifTool.
     its temp directory are deleted immediately after download).
   - `Dockerfile` installs ExifTool via `apt` and runs as a non-root
     user; new `docker-compose.prod.yml`, `deploy/Caddyfile.snippet`, and
-    `DEPLOY_MOSEISLEY.md`.
+    `DEPLOY.md` (formerly under another name).
   - `/health` reports `{"status", "ghostmark", "exiftool_available"}`
     without leaking filesystem paths; new `/api/config` endpoint for the
     frontend's mode-dependent behavior.

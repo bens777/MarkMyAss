@@ -57,7 +57,20 @@ class WebConfig:
     # The server re-checks every paid Checkout Session against this amount
     # (in EUR cents) before opening a lot -- the UI shows the same number.
     batch_price_cents: int = 199
-    batch_max_files: int = 50
+    # One payment = this many cleanings (GHOSTMARK_BATCH_MAX_FILES, default 5).
+    batch_max_files: int = 5
+    # How many hours a paid lot stays usable, counted from the Stripe payment
+    # (GHOSTMARK_LOT_HOURS, default 24, clamped to 1..72). The legacy
+    # GHOSTMARK_LOT_DAYS is still honoured when LOT_HOURS is absent.
+    lot_hours: int = 24
+    # --- Optional daily limit on the free single-file download -------------
+    # 0 (default) = unlimited, i.e. the historical behaviour. The limit is
+    # enforced with HMAC-signed cookies (see ghostmark.web.quota) and only
+    # when GHOSTMARK_QUOTA_SECRET is set AND the paid batch lot is available
+    # to point visitors to. The secret is read from the environment only and
+    # never serialized by /api/config.
+    free_cleans_per_day: int = 0
+    quota_secret: str = ""
 
     @property
     def is_hosted(self) -> bool:
@@ -82,6 +95,19 @@ _HOSTED_DEFAULT_RATE_LIMIT_PER_MINUTE = 20
 # calls for even a handful of files. Local mode's default is high enough
 # to be a non-factor for real usage while still bounding a runaway loop.
 _LOCAL_DEFAULT_RATE_LIMIT_PER_MINUTE = 1000
+
+
+def _lot_hours() -> int:
+    """GHOSTMARK_LOT_HOURS (default 24, 1..72). Backward compatible: if only the
+    old GHOSTMARK_LOT_DAYS is set, it is converted to hours (then clamped)."""
+
+    if os.environ.get("GHOSTMARK_LOT_HOURS", "").strip():
+        hours = _env_int("GHOSTMARK_LOT_HOURS", 24)
+    elif os.environ.get("GHOSTMARK_LOT_DAYS", "").strip():
+        hours = _env_int("GHOSTMARK_LOT_DAYS", 1) * 24
+    else:
+        hours = 24
+    return max(1, min(hours, 72))
 
 
 def load_config() -> WebConfig:
@@ -111,5 +137,8 @@ def load_config() -> WebConfig:
         stripe_secret_key=_env_str("GHOSTMARK_STRIPE_SECRET_KEY", ""),
         stripe_price_id=_env_str("GHOSTMARK_STRIPE_PRICE_ID", ""),
         batch_price_cents=max(1, _env_int("GHOSTMARK_BATCH_PRICE_CENTS", 199)),
-        batch_max_files=max(2, min(_env_int("GHOSTMARK_BATCH_MAX_FILES", 50), 50)),
+        batch_max_files=max(1, min(_env_int("GHOSTMARK_BATCH_MAX_FILES", 5), 50)),
+        lot_hours=_lot_hours(),
+        free_cleans_per_day=max(0, _env_int("GHOSTMARK_FREE_CLEANS_PER_DAY", 0)),
+        quota_secret=_env_str("GHOSTMARK_QUOTA_SECRET", ""),
     )

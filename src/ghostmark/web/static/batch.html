@@ -7,8 +7,8 @@
        French strings live in i18n-fr.js (same dictionary as the homepage)
        and are applied by i18n-apply.js. The title carries its own marker so
        the shared apply script does not fall back to the homepage title. -->
-  <title data-i18n="batch.meta.title">Batch — clean 2 to 50 files at once | MarkMyAss</title>
-  <meta name="description" content="A paid shortcut: clean and verify 2 to 50 images and PDFs in one go and download everything as a ZIP. The single-file tool stays free and unlimited." />
+  <title data-i18n="batch.meta.title">5 cleanings for 24 h for €1.99 | MarkMyAss</title>
+  <meta name="description" content="A paid lot: 5 cleanings (files or pasted text) for 24 h for €1.99, plus a batch page that cleans up to 5 images and PDFs at once into a ZIP. The single-file cleaner stays available: 1 free clean per day." />
   <!-- Not launched yet: deliberately kept out of the sitemap and noindexed
        until the paid lot is switched on for real. -->
   <meta name="robots" content="noindex, nofollow" />
@@ -36,23 +36,23 @@
         <img src="static/art/page-metadata-cleaner.webp" alt="" width="440" height="295" class="hero-illustration" />
       </p>
       <p class="kicker" data-i18n="batch.kicker">Load the whole cargo hold.</p>
-      <h1 data-i18n="batch.h1">Clean 2 to 50 files at once</h1>
+      <h1 data-i18n="batch.h1"><span class="offer-credits">5</span> cleanings for <span class="offer-hours">24</span> h for <span class="offer-price">€1.99</span></h1>
 
       <!-- Before payment: no file picker here -- files are selected once, after Stripe -->
       <section id="view-buy">
-        <p data-i18n="batch.buy.lead">The single-file cleaner is free, unlimited, and stays that way. This is only a shortcut when you have a stack of files: pay once, then clean <strong class="offer-range">2 to 50</strong> images or PDFs in one go and download every result as a ZIP.</p>
+        <p data-i18n="batch.buy.lead">The single-file cleaner stays available: 1 free clean per day. Need more? Pay once and get <strong><span class="offer-credits">5</span> cleanings for <span class="offer-hours">24</span> h for <span class="offer-price">€1.99</span></strong>: files or pasted text on the main page, or up to <span class="offer-credits">5</span> images or PDFs here in one go, with every result in a ZIP.</p>
         <ul>
-          <li data-i18n="batch.buy.fact1">Images (PNG, JPEG, WebP) and PDF only. One payment = one lot.</li>
-          <li data-i18n="batch.buy.fact2">Same cleaning, same independent verification, same receipts as the free tool.</li>
-          <li data-i18n="batch.buy.fact3">A file that fails or is rejected can be retried or replaced before the ZIP is built, at no extra cost.</li>
+          <li data-i18n="batch.buy.fact1">Files (images, PDF) and pasted text on the main page; images (PNG, JPEG, WebP) and PDF only on this page. One payment = one lot.</li>
+          <li data-i18n="batch.buy.fact2">Same cleaning, same independent verification, same receipts as the single-file cleaner.</li>
+          <li data-i18n="batch.buy.fact3">Each file or text counts as one cleaning. A cleaning that fails costs nothing, and cleaning or reprocessing the same file or text again is free.</li>
           <li data-i18n="batch.buy.fact4">No account, no password, no subscription. Stripe handles the payment and may send you its receipt.</li>
-          <li data-i18n="batch.buy.fact6">You have <strong><span class="offer-window">24</span> hours after payment</strong> to process and finish your lot, coming back to the same page as often as you like; past that, the payment is no longer usable. Once built, the ZIP stays downloadable for <span class="offer-zip-hours">1</span> hour.</li>
+          <li data-i18n="batch.buy.fact6">Your cleanings are valid <strong><span class="offer-hours">24</span> h from payment</strong>, as long as some are left. Come back to this page (or use your recovery link) as often as you like; after that the lot ends. Once built, the ZIP stays downloadable for <span class="offer-zip-hours">1</span> hour.</li>
           <li data-i18n="batch.buy.fact5">What it removes: file metadata (EXIF, XMP, IPTC, PNG text chunks, PDF DocInfo/XMP) and supported C2PA provenance containers (JPEG, PNG). It does <em>not</em> remove visible watermarks, and it cannot guarantee the removal of statistical AI watermarks such as SynthID, which are not locally verifiable.</li>
         </ul>
-        <p><button id="btn-buy" class="btn primary" type="button" data-i18n="batch.buy.button">Unlock batch processing — <span class="offer-price">€1.99</span></button></p>
-        <p class="hint" data-i18n="batch.buy.terms">One-time payment · No account · <span class="offer-range">2 to 50</span> images or PDFs · <span class="offer-max-file">10</span> MB max per file · <span class="offer-max-total">64</span> MB max per lot · <span class="offer-window">24</span> hours after payment to finish the lot</p>
+        <p><button id="btn-buy" class="btn primary" type="button" data-i18n="batch.buy.button">Get <span class="offer-credits">5</span> cleanings — <span class="offer-price">€1.99</span></button></p>
+        <p class="hint" data-i18n="batch.buy.terms">One-time payment · No account · <span class="offer-credits">5</span> cleanings · <span class="offer-hours">24</span> h from payment · <span class="offer-max-file">10</span> MB max per file · <span class="offer-max-total">64</span> MB max per lot</p>
         <p class="error hidden" id="buy-error"></p>
-        <p class="hint" data-i18n="batch.buy.freenote">Prefer free? Keep using the <a href=".">single-file cleaner</a>, or run MarkMyAss yourself with Docker — it's open source.</p>
+        <p class="hint" data-i18n="batch.buy.freenote">Prefer free? Run MarkMyAss yourself with Docker or the CLI — it's open source and free — or use the <a href=".">single-file cleaner</a> (1 free clean per day).</p>
       </section>
 
       <!-- Verifying the Stripe return -->
@@ -64,15 +64,27 @@
 
       <!-- After payment: the lot -->
       <section id="view-lot" class="hidden">
-        <p class="summary" data-i18n="batch.lot.lead">Payment confirmed. Select your files (<span class="offer-range">2 to 50</span> images or PDFs) to start processing.</p>
-        <p class="hint" id="lot-window" data-i18n="batch.lot.window">You have 24 hours after payment to complete this batch.</p>
+        <p class="summary" data-i18n="batch.lot.lead">Payment confirmed. Select your files (up to <span class="offer-credits">5</span> images or PDFs) to start processing.</p>
+        <p class="hint" id="lot-window" data-i18n="batch.lot.window">Your cleanings are valid <span class="offer-hours">24</span> h from payment.</p>
+        <p class="hint lot-status" id="lot-status" role="status"></p>
+
+        <p class="hint hidden" id="recover-ok" role="status"></p>
+        <div class="recover-box" id="recover-box">
+          <p class="recover-title" id="recover-label" data-i18n="batch.recover.title">Keep this link to get your access back</p>
+          <p class="hint" data-i18n="batch.recover.text">Opened in any browser (even after clearing your cookies), it restores your access as long as your lot has cleanings left and has not expired (<span class="offer-hours">24</span> h from payment). It is personal: don't share it.</p>
+          <div class="recover-row">
+            <input id="recover-link" class="recover-input" type="text" readonly spellcheck="false" aria-labelledby="recover-label" />
+            <button id="btn-copy-recover" class="btn secondary" type="button" data-i18n="batch.recover.copy">Copy the link</button>
+          </div>
+          <p class="hint" id="recover-copied" role="status"></p>
+        </div>
 
         <label id="lot-dropzone" for="lot-input" class="dropzone">
           <span data-i18n="batch.lot.dropzone">Drop your images / PDFs here or</span>
           <span class="btn secondary" data-i18n="batch.lot.choose">Choose files</span>
         </label>
         <input id="lot-input" type="file" multiple accept=".pdf,.png,.jpg,.jpeg,.webp" class="visually-hidden" />
-        <p class="hint" data-i18n="batch.lot.limits"><span class="offer-range">2 to 50</span> files · images and PDF only · up to <span class="offer-max-file">10</span> MB per file and <span class="offer-max-total">64</span> MB per lot.</p>
+        <p class="hint" data-i18n="batch.lot.limits">Up to <span class="offer-credits">5</span> files · images and PDF only · up to <span class="offer-max-file">10</span> MB per file and <span class="offer-max-total">64</span> MB per lot.</p>
         <p class="error hidden" id="lot-error"></p>
 
         <div id="file-rows" class="signal-table"></div>
@@ -81,14 +93,14 @@
         <p>
           <button id="btn-finalize" class="btn primary" type="button" disabled data-i18n="batch.lot.finalize">Build the ZIP and finish this lot</button>
         </p>
-        <p class="hint" data-i18n="batch.lot.finalizenote">Building the ZIP closes the lot: this payment cannot be used for another one afterwards, and the ZIP stays downloadable for one hour. Failed or rejected files can still be retried or replaced before that. If you leave and come back with the same link within the 24 hours, you can select your files again.</p>
+        <p class="hint" data-i18n="batch.lot.finalizenote">Building the ZIP closes this batch page: the ZIP stays downloadable for one hour and no more file can be added here. Cleanings you did not use remain available on the main page until the lot expires. Failed or rejected files can still be retried or replaced before that, and a failed or removed file does not use up a cleaning. If you leave and come back with the same link within the <span class="offer-hours">24</span> h, you can select your files again.</p>
         <p class="hint" data-i18n="batch.lot.statusnote">Each file is cleaned, verified, deep-cleaned only if the verification still finds removable data, then verified again. "Cleaned and verified" is shown only when the final independent verification is conclusive; otherwise the file is marked "verification incomplete" and flagged in the ZIP, and you can remove and replace it before finishing.</p>
       </section>
 
       <!-- Finalized -->
       <section id="view-done" class="hidden">
-        <p class="summary" id="done-lead" data-i18n="batch.done.lead">Your lot is finished. This payment has been used; download your ZIP below (available for one hour).</p>
-        <p class="summary hidden" id="done-used" data-i18n="batch.done.used">This payment has already been used for a finalized lot. Its ZIP, if still available, can be downloaded below.</p>
+        <p class="summary" id="done-lead" data-i18n="batch.done.lead">Your batch is finished. Download your ZIP below (available for one hour). Cleanings you did not use remain available on the main page until the lot expires.</p>
+        <p class="summary hidden" id="done-used" data-i18n="batch.done.used">The batch page of this payment has already been finalized. Its ZIP, if still available, can be downloaded below.</p>
         <p><button id="btn-zip" class="btn primary" type="button" data-i18n="batch.done.zip">Download the ZIP</button></p>
         <p class="error hidden" id="done-error"></p>
         <p class="hint" data-i18n="batch.done.again">Need another lot? <a href="batch">Start a new one</a> (new payment).</p>

@@ -16,7 +16,7 @@ Design constraints enforced here:
   - The caller (ghostmark.cli.ui, or the production Docker CMD) is
     responsible for choosing the bind address; this module never binds a
     socket itself. Local mode binds 127.0.0.1 only; the hosted deployment
-    is only reachable through its reverse proxy (see DEPLOY_MOSEISLEY.md).
+    is only reachable through its reverse proxy (see DEPLOY.md).
 """
 
 from __future__ import annotations
@@ -32,7 +32,7 @@ import time
 from pathlib import Path
 from typing import Any
 
-from fastapi import FastAPI, File, HTTPException, Query, Request, UploadFile
+from fastapi import FastAPI, File, HTTPException, Query, Request, Response, UploadFile
 from fastapi.responses import (
     FileResponse,
     HTMLResponse,
@@ -77,6 +77,7 @@ from ghostmark.web.content_render import (
     render_article_page,
     render_markdown_to_html,
 )
+from ghostmark.web.quota import Decision, FreeQuota
 from ghostmark.web.security_middleware import RateLimitMiddleware, SecurityHeadersMiddleware
 from ghostmark.web.seo import jsonld_script_tag, software_application_jsonld, website_jsonld
 from ghostmark.web.stats import UsageStats
@@ -228,8 +229,9 @@ SEO_PAGE_META: dict[str, PageMeta] = {
     "hidden-unicode-remover": PageMeta(
         title="Hidden Unicode Remover — Strip Invisible Characters From Text | MarkMyAss",
         description=(
-            "Free tool to detect and remove zero-width spaces, Unicode Tags steganography, and "
-            "other invisible characters from pasted text, without mangling legitimate content."
+            "Detect and remove zero-width spaces, Unicode Tags steganography, and other invisible "
+            "characters from pasted text, without mangling legitimate content. Open source; "
+            "1 free clean per day online."
         ),
         path="/hidden-unicode-remover",
         breadcrumbs=(("Home", "/"), ("Hidden Unicode Remover", "/hidden-unicode-remover")),
@@ -271,6 +273,10 @@ class _Session:
         # matter how many times /api/clean is called for it (re-clean,
         # reload) -- see _count_clean in create_app.
         self.stats_counted = False
+        # Free-quota credit: set once this session has been counted (or was
+        # covered by a paid lot), so re-cleaning or reprocessing the same
+        # session never consumes a second credit.
+        self.quota_counted = False
 
     def is_expired(self, ttl_seconds: float) -> bool:
         return (time.time() - self.created_at) > ttl_seconds
@@ -474,7 +480,15 @@ def create_app(config: WebConfig | None = None, *, batch_gateway: Any = None) ->
 
     _index_jsonld = "\n  ".join(
         jsonld_script_tag(block)
-        for block in (software_application_jsonld(config.public_url), website_jsonld(config.public_url))
+        for block in (
+            software_application_jsonld(
+                config.public_url,
+                free_per_day=config.free_cleans_per_day if (config.quota_secret and config.batch_enabled) else 0,
+                batch_price_cents=config.batch_price_cents,
+                batch_max_files=config.batch_max_files,
+            ),
+            website_jsonld(config.public_url),
+        )
     )
     _index_html = inject_context(
         (STATIC_DIR / "index.html").read_text(encoding="utf-8"),
@@ -687,9 +701,18 @@ def create_app(config: WebConfig | None = None, *, batch_gateway: Any = None) ->
     # covers capabilities, formats, verification states, and limits, and a
     # "full" variant would only duplicate it and drift.
     _llms_base = config.public_url.rstrip("/")
+    if config.free_cleans_per_day > 0 and config.quota_secret and config.batch_enabled:
+        _price = f"{config.batch_price_cents / 100:.2f}"
+        _llms_pricing = (
+            f"- Hosted web app ({_llms_base}): {config.free_cleans_per_day} free clean per day per "
+            f"browser, then EUR {_price} for {config.batch_max_files} cleanings valid {config.lot_hours} hours.\n"
+            "- CLI, local web UI, Python package and Skill: free and open source (MIT), no limit."
+        )
+    else:
+        _llms_pricing = "- Free and open source (MIT): hosted web app, CLI, local web UI, Python package and Skill."
     _llms_txt = f"""# MarkMyAss
 
-> Free, open-source AI watermark, metadata and provenance cleaner with a
+> Open-source AI watermark, metadata and provenance cleaner with a
 > native inspection engine and optional independent verification.
 
 MarkMyAss (engine name: ghostmark) inspects, cleans, and verifies supported
@@ -765,6 +788,10 @@ Pasted text, plus these file types: .txt, .md, .json, .csv, .pdf, .png,
 - {_llms_base}/run-ai-locally -- guide to running open-weight AI models
   locally
 
+## Pricing
+
+{_llms_pricing}
+
 ## Open source
 
 - GitHub: https://github.com/bens777/MarkMyAss
@@ -772,8 +799,8 @@ Pasted text, plus these file types: .txt, .md, .json, .csv, .pdf, .png,
 
 ## Related product
 
-- Moseisley: https://moseisley.sh -- Moseisley provides a personal
-  crew/team of AI agents and assistants. MarkMyAss is built by Moseisley.
+- PixaCash: https://pixacash.com -- a resale app that estimates the resale value
+  of an item from a single photo. Listed as a recommendation only.
 
 ## Principle
 
@@ -922,9 +949,81 @@ Proof, not promises.
         if not session.stats_counted and stats.record_clean():
             session.stats_counted = True
 
-    @app.post("/api/clean/{session_id}")
-    def clean_route(session_id: str) -> dict[str, Any]:
+    def _quota_precheck(request: Request, session_id: str, session: _Session):
+        """Free daily quota gate for a cleaning. Returns (decision, blocked):
+        ``blocked`` is the ready-made HTTP 402 when the browser has used its
+        free clean today. Nothing is consumed here -- see _quota_commit."""
+
+        quota: FreeQuota | None = app.state.quota
+        if quota is None or session.quota_counted:
+            return None, None
+        decision = quota.check(request, session_id)
+        if decision.allowed:
+            return decision, None
+        # Today's free clean is used: a paid lot (credits kept server side, per
+        # Stripe session, in the commerce DB) may cover this cleaning.
+        feature = getattr(app.state, "batch", None)
+        row = _pass_lot(request)
+        info = feature.lot_info(row) if row is not None else None
+        if row is not None and info["state"] == "active":
+            payment_id = int(row["id"])
+            tag = quota.lot_tag(session_id)
+            outcome = feature.store.consume(payment_id, tag)  # reserved now, refunded if the cleaning fails
+            if outcome in ("ok", "already"):
+                return Decision(True, lot_payment_id=payment_id, lot_tag=tag, lot_reserved=(outcome == "ok")), None
+            info = feature.lot_info(feature.lot_by_id(payment_id))  # lost the race for the last credit
+        return None, JSONResponse(quota.exhausted_payload(info), status_code=402)
+
+    def _pass_lot(request: Request):
+        """The paid-lot row named by this browser's gm_p cookie, or None."""
+
+        quota: FreeQuota | None = app.state.quota
+        feature = getattr(app.state, "batch", None)
+        payment_id = quota.read_pass(request) if quota is not None and feature is not None else None
+        return feature.lot_by_id(payment_id) if payment_id is not None else None
+
+    def _quota_settle(session: _Session, decision) -> None:
+        """Give back a reserved lot credit when the cleaning did not succeed."""
+
+        if decision is None or not decision.lot_reserved or session.quota_counted:
+            return
+        feature = getattr(app.state, "batch", None)
+        if feature is not None:
+            feature.store.refund(decision.lot_payment_id, decision.lot_tag)
+
+    def _lot_status(decision) -> dict[str, Any] | None:
+        """Remaining cleanings after a cleaning paid by a lot (for the page), else None."""
+
+        feature = getattr(app.state, "batch", None)
+        if decision is None or decision.lot_payment_id is None or feature is None:
+            return None
+        row = feature.lot_by_id(decision.lot_payment_id)
+        if row is None:
+            return None
+        info = feature.lot_info(row)
+        return {k: info[k] for k in ("credits_total", "cleanings_left", "valid_until")}
+
+    def _quota_commit(response: Response, decision, session: _Session) -> None:
+        """Count a SUCCESSFUL cleaning: set gm_q on this very response."""
+
+        quota: FreeQuota | None = app.state.quota
+        if quota is None or decision is None:
+            return
+        session.quota_counted = True
+        quota.commit(response, decision)
+
+    @app.post("/api/clean/{session_id}", response_model=None)
+    def clean_route(request: Request, response: Response, session_id: str) -> Any:
         session = store.get(session_id)
+        decision, blocked = _quota_precheck(request, session_id, session)
+        if blocked is not None:
+            return blocked
+        try:
+            return _clean_body(response, session, decision)
+        finally:
+            _quota_settle(session, decision)
+
+    def _clean_body(response: Response, session: _Session, decision) -> Any:
         try:
             if session.kind == "text":
                 if session.text is None:
@@ -936,6 +1035,9 @@ Proof, not promises.
                 # metric is "files cleaned" (uploaded files only).
                 payload = result.to_dict()
                 payload["cleaned_text"] = cleaned
+                _quota_commit(response, decision, session)
+                if (lot := _lot_status(decision)) is not None:
+                    payload["lot"] = lot
                 return payload
 
             if session.original_path is None:
@@ -952,6 +1054,7 @@ Proof, not promises.
         session.cleaned_path = Path(result.output)
         session.clean_result = result
         _count_clean(session)
+        _quota_commit(response, decision, session)
         # Same redaction as inspect_file_route: result.source/output are the
         # real server-side temp paths -- capture them into the session
         # above first (needed for download/verify), then redact before this
@@ -959,19 +1062,34 @@ Proof, not promises.
         cleaned_name = f"{Path(session.original_name).stem}.ghostmark{Path(session.original_name).suffix}"
         result.source = session.original_name
         result.output = cleaned_name
-        return result.to_dict()
+        payload = result.to_dict()
+        if (lot := _lot_status(decision)) is not None:
+            payload["lot"] = lot
+        return payload
 
     _IMAGE_SUFFIXES = {".png", ".jpg", ".jpeg", ".webp"}
 
-    @app.post("/api/reprocess/{session_id}")
-    def reprocess_route(session_id: str, profile: str = "medium",
-                        out_format: str | None = None) -> dict[str, Any]:
+    @app.post("/api/reprocess/{session_id}", response_model=None)
+    def reprocess_route(request: Request, response: Response, session_id: str, profile: str = "medium",
+                        out_format: str | None = None) -> Any:
         """Create a new pixel representation of the session's image, then re-run
         LOCAL inspection on the output. Reports three SEPARATE categories:
         file-level signals, pixel-level change, and statistical (not verifiable)."""
         session = store.get(session_id)
         if session.kind != "file" or session.original_path is None:
             raise HTTPException(status_code=400, detail="No image in this session.")
+        # Free for a session that was already cleaned (credit already taken).
+        # On a session never cleaned it IS a cleaning (the output is
+        # downloadable), so it goes through the same daily gate.
+        decision, blocked = _quota_precheck(request, session_id, session)
+        if blocked is not None:
+            return blocked
+        try:
+            return _reprocess_body(response, session, decision, profile, out_format)
+        finally:
+            _quota_settle(session, decision)
+
+    def _reprocess_body(response: Response, session: _Session, decision, profile: str, out_format: str | None) -> Any:
         ext = session.original_path.suffix.lower()
         if ext not in _IMAGE_SUFFIXES:
             raise HTTPException(status_code=400, detail="Reprocess supports images only (PNG, JPEG, WebP).")
@@ -1019,6 +1137,9 @@ Proof, not promises.
         payload["output_name"] = f"{stem}.reprocessed{result.output_suffix}"
         # output_bytes are already written to disk for download; don't ship raw bytes in JSON.
         payload.pop("output_bytes", None)
+        _quota_commit(response, decision, session)
+        if (lot := _lot_status(decision)) is not None:
+            payload["lot"] = lot
         return payload
 
     @app.post("/api/verify/{session_id}")
@@ -1044,8 +1165,44 @@ Proof, not promises.
         except (ServerBusyError, ProcessingTimeoutError) as exc:
             raise HTTPException(status_code=503, detail=str(exc)) from exc
 
+    # Optional daily limit on free cleanings (see ghostmark.web.quota).
+    # Assigned at the end of create_app; None = unlimited (historical behaviour).
+    app.state.quota = None
+
+    @app.get("/api/free-quota/{session_id}")
+    def free_quota_route(request: Request, session_id: str) -> JSONResponse:
+        """Non-consuming check of today's free quota (the cleaning itself is
+        gated by POST /api/clean). Never consumes a credit. A valid
+        X-Batch-Session header for an active paid lot earns the 'paid' pass."""
+
+        quota: FreeQuota | None = app.state.quota
+        if quota is None:
+            return JSONResponse({"limit": 0, "allowed": True})
+        feature = getattr(app.state, "batch", None)
+        lot_header = request.headers.get(batch.SESSION_HEADER, "").strip()
+        access = feature.lot_access(lot_header) if feature is not None and lot_header else None
+        if access is not None:
+            row, expiry = access
+            info = feature.lot_info(row)
+            resp = JSONResponse({
+                "limit": quota.limit, "allowed": True, "paid_lot": True,
+                "cleanings_left": info["cleanings_left"], "valid_until": info["valid_until"],
+            })
+            quota.grant_pass(resp, int(row["id"]), expiry)  # the cookie only names the payment
+            return resp
+        if quota.would_allow(request, session_id):
+            return JSONResponse({"limit": quota.limit, "allowed": True})
+        row = _pass_lot(request)
+        info = feature.lot_info(row) if row is not None and feature is not None else None
+        return JSONResponse({"limit": quota.limit, "allowed": False, **quota.exhausted_payload(info)})
+
     @app.get("/api/download/{session_id}")
-    def download_route(session_id: str, variant: str = "clean") -> FileResponse:
+    def download_route(session_id: str, variant: str = "clean"):
+        # Never blocks: the free quota is enforced when cleaning (/api/clean),
+        # so whatever was cleaned can always be downloaded.
+        return _download_file(session_id, variant)
+
+    def _download_file(session_id: str, variant: str) -> FileResponse:
         session = store.get(session_id)
         stem = Path(session.original_name).stem
         if variant == "reprocess":
@@ -1143,5 +1300,35 @@ Proof, not promises.
             page_html=_batch_html,
             gateway=batch_gateway,
         )
+
+    # Free-download quota: needs a limit, a signing secret AND a batch offer
+    # to send visitors to -- otherwise stay unlimited rather than block them
+    # with no way forward.
+    if config.free_cleans_per_day > 0:
+        if not config.quota_secret:
+            logging.getLogger("ghostmark.web.quota").warning(
+                "GHOSTMARK_FREE_CLEANS_PER_DAY is set but GHOSTMARK_QUOTA_SECRET is missing; free quota stays off"
+            )
+        elif app.state.batch is None:
+            logging.getLogger("ghostmark.web.quota").warning(
+                "GHOSTMARK_FREE_CLEANS_PER_DAY is set but the batch offer is not available; free quota stays off"
+            )
+        else:
+            base = config.public_url.rstrip("/") + config.base_path.rstrip("/")
+            app.state.quota = FreeQuota(
+                limit=config.free_cleans_per_day,
+                secret=config.quota_secret,
+                checkout_url=f"{base}/batch",
+                price_cents=config.batch_price_cents,
+                credits=config.batch_max_files,
+                lot_hours=config.lot_hours,
+                secure=config.is_hosted and config.public_url.startswith("https://"),
+                cookie_path=config.base_path,
+            )
+            logging.getLogger("ghostmark.web.quota").info(
+                "free quota enabled: limit=%d", config.free_cleans_per_day
+            )
+    else:
+        logging.getLogger("ghostmark.web.quota").info("free quota disabled: limit=0")
 
     return app

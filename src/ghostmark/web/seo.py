@@ -29,20 +29,55 @@ from typing import Any
 
 SITE_NAME = "MarkMyAss"
 GITHUB_URL = "https://github.com/bens777/MarkMyAss"
-MOSEISLEY_URL = "https://moseisley.sh"
 
 _APPLICATION_DESCRIPTION = (
-    "Free, open-source tool to inspect, remove, and independently verify "
+    "Open-source tool to inspect, remove, and independently verify "
     "supported AI metadata, hidden Unicode, and C2PA provenance signals "
     "in text, PDFs, and images."
 )
 
 
-def software_application_jsonld(public_url: str) -> dict[str, Any]:
+def _offers(base: str, free_per_day: int, price_cents: int | None, max_files: int) -> tuple[bool, Any]:
+    """(isAccessibleForFree, offers). With a daily free limit the hosted tool is
+    NOT simply free: a limited free offer + a paid batch offer + the free
+    open-source local tools. Without a limit everything is free."""
+
+    if free_per_day <= 0 or price_cents is None:
+        return True, {"@type": "Offer", "price": "0", "priceCurrency": "USD"}
+    return False, [
+        {
+            "@type": "Offer",
+            "name": "Hosted free tier",
+            "description": f"{free_per_day} free clean per day per browser (files and pasted text).",
+            "price": "0",
+            "priceCurrency": "EUR",
+        },
+        {
+            "@type": "Offer",
+            "name": f"{max_files} cleanings for 24 hours",
+            "description": f"{max_files} cleanings (files or pasted text) valid for 24 hours, for a single payment.",
+            "price": f"{price_cents / 100:.2f}",
+            "priceCurrency": "EUR",
+            "url": f"{base}/batch",
+        },
+        {
+            "@type": "Offer",
+            "name": "Open-source CLI, local web UI and Skill",
+            "description": "Free and open source (MIT); runs on your own machine, no daily limit.",
+            "price": "0",
+            "priceCurrency": "EUR",
+        },
+    ]
+
+
+def software_application_jsonld(
+    public_url: str, *, free_per_day: int = 0, batch_price_cents: int | None = None, batch_max_files: int = 5
+) -> dict[str, Any]:
     """SoftwareApplication structured data. No aggregateRating/review --
     GhostMark has no real review corpus and will not invent one."""
 
     base = public_url.rstrip("/")
+    free, offers = _offers(base, free_per_day, batch_price_cents, batch_max_files)
     return {
         "@context": "https://schema.org",
         "@type": "SoftwareApplication",
@@ -51,16 +86,8 @@ def software_application_jsonld(public_url: str) -> dict[str, Any]:
         "description": _APPLICATION_DESCRIPTION,
         "applicationCategory": "DeveloperApplication",
         "operatingSystem": "Web, Windows, macOS, Linux",
-        "offers": {
-            "@type": "Offer",
-            "price": "0",
-            "priceCurrency": "USD",
-        },
-        "author": {
-            "@type": "Organization",
-            "name": "Moseisley",
-            "url": MOSEISLEY_URL,
-        },
+        "isAccessibleForFree": free,
+        "offers": offers,
         "license": f"{GITHUB_URL}/blob/main/LICENSE",
         "sameAs": [GITHUB_URL],
     }

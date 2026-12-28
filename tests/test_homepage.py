@@ -14,7 +14,7 @@ def _config(**overrides) -> WebConfig:
     base = dict(
         mode="hosted",
         base_path="/ghostmark/",
-        public_url="https://moseisley.sh/ghostmark",
+        public_url="https://markmyass.com/ghostmark",
         session_ttl_seconds=720,
         rate_limit_per_minute=1000,
         max_concurrent_jobs=4,
@@ -36,7 +36,7 @@ def test_homepage_has_new_positioning_copy():
 def test_homepage_trust_bar_matches_spec():
     client = TestClient(create_app(_config()))
     html = client.get("/").text
-    for item in ["Free", "Open source", "No account", "Independent verification", "Download your cleaned file"]:
+    for item in ["1 free clean per day", "Open source", "No account", "Independent verification", "Download your cleaned file"]:
         assert item in html
 
 
@@ -48,48 +48,37 @@ def test_homepage_links_to_lab_and_benchmarks_and_run_local():
     assert 'href="run-ai-locally"' in html
 
 
-def test_homepage_moseisley_acquisition_placements_present():
+def test_homepage_pixacash_placements_present():
     client = TestClient(create_app(_config()))
     html = client.get("/").text
-    assert "An open-source project by" in html      # hosted top attribution
-    assert "Get your AI crew" in html               # navbar chip
-    assert "From one tool to a whole crew" in html  # homepage section
-    assert "Want the whole crew?" in html           # post-verify card
-    assert "MarkMyAss is built by" in html          # footer attribution
-    # Value first, Moseisley second: the post-verify card starts hidden
+    assert "Selling items online? Try PixaCash" in html          # homepage section + card
+    assert "PixaCash estimates the resale value of an item from a single photo." in html
+    assert "Try PixaCash →" in html                              # buttons
+    assert "Open source · 1 free clean per day" in html          # credit line (banner + footer)
+    # PixaCash is a recommendation, never the author/publisher of MarkMyAss.
+    for banned in ("built by", "A free tool by", "team behind", "An open-source project by", "what else PixaCash builds"):
+        assert banned not in html, banned
+    assert "crew-tagline" not in html
+    # Value first, PixaCash second: the post-verify card starts hidden
     # and is only revealed after the user has their verified result.
-    assert 'id="moseisley-cta" class="moseisley-cta hidden"' in html
+    assert 'id="pixacash-cta" class="pixacash-cta hidden"' in html
 
 
-def test_homepage_moseisley_links_point_to_moseisley_with_utm_attribution():
-    """Every Moseisley link must point to the real moseisley.sh domain
-    (never a lookalike/typo domain) and carry simple, privacy-compatible
-    UTM query params with a DISTINCT utm_medium per placement -- no
-    tracking pixels, no third-party scripts, no cookies."""
+def test_homepage_pixacash_links_point_to_pixacash_com():
+    """Every PixaCash link must point to the real pixacash.com domain
+    (never a lookalike/typo domain), without tracking params."""
 
     client = TestClient(create_app(_config()))
     html = client.get("/").text
-    # Matches only outbound "visit Moseisley" links (domain root + query
-    # string) -- NOT this test fixture's own self-referential canonical/OG
-    # URL (https://moseisley.sh/ghostmark, a path without a query string).
-    moseisley_links = re.findall(r'href="(https://moseisley\.sh/\?[^"]*)"', html)
-    # top attribution + navbar + homepage section (inline link + button) +
-    # post-verify card + footer
-    assert len(moseisley_links) >= 5
-    media = set()
-    for link in moseisley_links:
-        assert link.startswith("https://moseisley.sh/?")
-        assert "utm_source=markmyass" in link
-        assert "utm_campaign=" in link
-        m = re.search(r"utm_medium=([a-z_]+)", link)
-        assert m, link
-        media.add(m.group(1))
-    assert {"navbar", "homepage", "product", "footer", "top"} <= media
+    links = re.findall(r'href="(https://pixacash[^"]*)"', html)
+    # navbar + post-verify card + homepage section button
+    assert len(links) == 3
+    assert set(links) == {"https://pixacash.com"}
 
 
 def test_magicconnect_is_a_single_discreet_footer_link_only():
     """MagicConnect is a secondary ecosystem link: exactly one footer
-    occurrence, tracked URL, no button/CTA treatment, and Moseisley
+    occurrence, tracked URL, no button/CTA treatment, and PixaCash
     stays the primary acquisition path (strictly more placements)."""
 
     client = TestClient(create_app(_config()))
@@ -104,8 +93,8 @@ def test_magicconnect_is_a_single_discreet_footer_link_only():
     # No CTA styling: the link is a plain footer-ecosystem line, not a button.
     assert re.search(r'class="btn[^"]*"[^>]*href="https://magicconnect', html) is None
     assert 'class="footer-ecosystem"' in footer
-    moseisley_count = len(re.findall(r'href="https://moseisley\.sh/\?', html))
-    assert moseisley_count > len(links)
+    pixacash_count = len(re.findall(r'href="https://pixacash\.com"', html))
+    assert pixacash_count > len(links)
 
 
 def test_homepage_footer_has_discord_join_the_crew_cta():
@@ -126,7 +115,7 @@ def test_homepage_footer_has_discord_join_the_crew_cta():
     assert html.count('class="discord-footer-cta"') == 1
 
 
-def test_homepage_never_calls_moseisley_promo_a_popup_or_interstitial():
+def test_homepage_never_calls_pixacash_promo_a_popup_or_interstitial():
     """Sanity check the promo stays inline copy, not a modal/popup pattern."""
 
     client = TestClient(create_app(_config()))

@@ -15,7 +15,7 @@ def _config(**overrides) -> WebConfig:
     base = dict(
         mode="hosted",
         base_path="/ghostmark/",
-        public_url="https://moseisley.sh/ghostmark",
+        public_url="https://markmyass.com/ghostmark",
         session_ttl_seconds=720,
         rate_limit_per_minute=1000,
         max_concurrent_jobs=4,
@@ -79,7 +79,7 @@ def test_seo_metadata_present(client):
     assert 'rel="canonical"' in html
     assert 'property="og:title"' in html
     assert 'property="og:url"' in html
-    assert "https://moseisley.sh/ghostmark/run-ai-locally" in html  # canonical resolves under base_path
+    assert "https://markmyass.com/ghostmark/run-ai-locally" in html  # canonical resolves under base_path
 
 
 def test_key_sections_present(client):

@@ -31,6 +31,10 @@ jobs:
         uses: pypa/gh-action-pip-audit@v1.1.0
         with:
           inputs: constraints.txt
+          # Non utilisé (PIL.ImageMath n'est référencé nulle part dans le
+          # code) : à retirer dès qu'un Pillow corrigé sort.
+          ignore-vulns: |
+            CVE-2026-137940
 
   sbom:
     name: Generate SBOM (CycloneDX)

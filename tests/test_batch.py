@@ -131,9 +131,9 @@ def _count(db) -> int:
 # --- checkout limits --------------------------------------------------------------------
 
 
-def test_fewer_than_two_files_is_refused_at_checkout(env):
+def test_zero_or_too_many_files_is_refused_at_checkout(env):
     client, gateway, _ = env
-    for n in (0, 1):
+    for n in (0, 51):
         resp = client.post("/api/batch/checkout", json={"file_count": n})
         assert resp.status_code == 400, n
     assert gateway.checkouts == 0
@@ -184,12 +184,13 @@ def test_valid_paid_session_opens_a_lot(env):
     resp = _verify(client)
     assert resp.status_code == 200
     body = resp.json()
-    assert body["status"] == "paid" and body["results"] == [] and body["min_files"] == 2 and body["max_files"] == 50
+    assert body["status"] == "paid" and body["results"] == [] and body["min_files"] == 1 and body["max_files"] == 50 and body["credits_total"] == 50
     assert _status(db) == "paid" and _count(db) == 1
     with sqlite3.connect(db) as conn:
         cols = {r[1] for r in conn.execute("PRAGMA table_info(batch_payments)")}
-        assert cols == {"id", "stripe_session_id", "status", "created_at", "finalized_at", "paid_at"}
-        assert [r[0] for r in conn.execute("SELECT name FROM sqlite_master WHERE type='table'")] == ["batch_payments"]
+        assert cols == {"id", "stripe_session_id", "status", "created_at", "finalized_at", "paid_at", "credits_total", "credits_used"}
+        # The credit counter lives server side: one table of payments, one of counted sessions (hash tags).
+        assert [r[0] for r in conn.execute("SELECT name FROM sqlite_master WHERE type='table'")] == ["batch_payments", "lot_cleans"]
 
 
 def test_concurrent_verifications_cannot_open_two_lots(env):
@@ -352,8 +353,8 @@ def test_free_single_file_flow_unchanged_with_feature_on(env):
     assert "/batch" not in client.get("/sitemap.xml").text
     offer = client.get("/api/batch/offer").json()
     assert offer == {
-        "price_cents": 199, "currency": "eur", "min_files": 2, "max_files": 50, "max_upload_mb": 10, "max_total_mb": 64,
-        "window_hours": 24, "zip_hours": 1,
+        "price_cents": 199, "currency": "eur", "min_files": 1, "max_files": 50, "max_upload_mb": 10, "max_total_mb": 64,
+        "window_hours": 24, "credits": 50, "zip_hours": 1,
     }
 
 

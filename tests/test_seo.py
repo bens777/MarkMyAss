@@ -243,7 +243,7 @@ def test_llms_txt_states_verification_model_and_limits(client):
     assert "VERIFIER DISAGREEMENT" in text
     assert "Proof, not promises." in text
     assert "https://github.com/bens777/MarkMyAss" in text
-    assert "https://moseisley.sh" in text
+    assert "https://pixacash.com" in text
 
 
 def test_llms_txt_never_overclaims(client):
@@ -296,7 +296,28 @@ def test_software_application_jsonld_never_fabricates_ratings_or_reviews(client)
     app_block = next(b for b in blocks if b.get("@type") == "SoftwareApplication")
     assert "aggregateRating" not in app_block
     assert "review" not in app_block
+    # Quota off (test config): everything is simply free.
+    assert app_block["isAccessibleForFree"] is True
     assert app_block["offers"]["price"] == "0"
+
+
+def test_jsonld_reflects_free_tier_plus_paid_batch_when_quota_is_on():
+    from ghostmark.web.seo import software_application_jsonld
+
+    block = software_application_jsonld(PUBLIC_URL, free_per_day=1, batch_price_cents=199, batch_max_files=50)
+    assert block["isAccessibleForFree"] is False
+    offers = block["offers"]
+    assert [o["price"] for o in offers] == ["0", "1.99", "0"]
+    assert {o["priceCurrency"] for o in offers} == {"EUR"}
+    assert "1 free clean per day" in offers[0]["description"]
+    assert offers[1]["url"] == f"{PUBLIC_URL}/batch" and "50" in offers[1]["name"]
+    assert "Free, open-source" not in block["description"]
+
+
+def test_llms_txt_states_pricing_honestly(client):
+    text = client.get("/llms.txt").text
+    assert "## Pricing" in text
+    assert "> Free," not in text
 
 
 @pytest.mark.parametrize("path", LANDING_PAGE_PATHS)
@@ -365,3 +386,19 @@ def test_homepage_references_og_image(client):
     html = client.get("/").text
     assert 'property="og:image"' in html
     assert 'name="twitter:image"' in html
+
+
+def test_no_organization_is_credited_as_author_publisher_or_creator(client):
+    import json
+    import re
+
+    html = client.get("/").text
+    blocks = re.findall(r'<script type="application/ld\+json">(.*?)</script>', html, re.S)
+    assert blocks
+    for raw in blocks:
+        text = json.dumps(json.loads(raw))
+        for key in ('"author"', '"publisher"', '"creator"'):
+            assert key not in text
+        assert "PixaCash" not in text
+    llms = client.get("/llms.txt").text
+    assert "built by PixaCash" not in llms and "Listed as a recommendation only" in llms

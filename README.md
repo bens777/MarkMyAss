@@ -2,8 +2,9 @@
 
 # MarkMyAss
 
-**Proof, not promises.** Free open-source AI watermark, metadata &
-provenance cleaner.
+**Proof, not promises.** Open-source AI watermark, metadata &
+provenance cleaner. Free to run yourself (CLI, local UI, Skill); the
+hosted site gives 1 free clean per day, then €1.99 for 5 cleanings in 24 h.
 
 <br clear="left" />
 
@@ -103,7 +104,9 @@ watermark or provenance mechanism is documented, sourced, and dated at
 https://markmyass.com
 ```
 
-No installation. Free, open source tool by [Moseisley.sh](https://moseisley.sh).
+No installation. The hosted site gives 1 free clean per day per browser,
+then €1.99 for 5 cleanings in 24 h (files or pasted text); the code is
+open source and free to run yourself.
 Files are processed temporarily on the server and deleted automatically
 -- see "Privacy" below for exactly what that means.
 
@@ -244,7 +247,7 @@ ever lists a session/download/API route.
 
 ```text
 MarkMyAss
-Free AI Metadata & Provenance Cleaner
+AI Metadata & Provenance Cleaner
 
 [ Paste Text ]  [ Upload File ]
 
@@ -285,7 +288,7 @@ Statistical AI watermark: NOT CURRENTLY VERIFIABLE
 
 Locally, the server binds to `127.0.0.1` only -- never reachable from
 other devices, nothing uploaded anywhere. The hosted deployment is only
-reachable through its reverse proxy (see `DEPLOY_MOSEISLEY.md`).
+reachable through its reverse proxy (see `DEPLOY.md`).
 
 Verification always re-runs MarkMyAss's own native detectors on the
 cleaned output *and*, if [ExifTool](https://exiftool.org/) and/or
@@ -588,7 +591,7 @@ compiled from source in a throwaway build stage, so the first build takes
 a few minutes longer than a pure-Python image would).
 
 The production/hosted deployment uses the same prebuilt GHCR image -- see
-[`DEPLOY_MOSEISLEY.md`](DEPLOY_MOSEISLEY.md) and
+[`DEPLOY.md`](DEPLOY.md) and
 `docker-compose.prod.yml`.
 
 ## Development
@@ -628,14 +631,11 @@ one-time) Google Search Console setup steps for the hosted deployment.
 - Real statistical watermark detectors, if/when providers publish
   reproducible methodology.
 
-## From MarkMyAss to Moseisley
+## Selling items online?
 
-MarkMyAss is a free tool from [Moseisley](https://moseisley.sh/?utm_source=markmyass&utm_medium=github&utm_campaign=acquisition).
+[PixaCash](https://pixacash.com) estimates the resale value of an item from a single photo.
 
-If you want more than a cleaner, Moseisley lets you build your own team
-of AI agents and assistants.
-
-[Build your AI crew →](https://moseisley.sh/?utm_source=markmyass&utm_medium=github&utm_campaign=acquisition)
+[Try PixaCash →](https://pixacash.com)
 
 ## License
 
