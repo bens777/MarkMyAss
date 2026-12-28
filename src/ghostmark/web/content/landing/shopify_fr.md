@@ -24,6 +24,9 @@ Plusieurs photos ? Traitez jusqu'à 5 images à la fois et récupérez-les dans 
 
 [Nettoyer 5 photos pour 1,99 €](batch){.btn .primary data-checkout-src="shopify_fr" data-checkout-locale="fr"}
 
+[Conditions générales de vente](legal)
+{: .hint }
+
 ## Quelles photos nettoyer ?
 
 | Votre photo | Que faire ? |

@@ -65,6 +65,8 @@ def test_buttons_and_no_placeholder(client, key):
     pay = re.findall(r"<a [^>]*data-checkout-src[^>]*>", html)
     assert len(pay) == 1 and f'data-checkout-src="{key}"' in pay[0] and f'data-checkout-locale="{lang}"' in pay[0]
     assert 'href="batch"' in pay[0] and 'class="btn primary"' in pay[0]
+    terms = "Conditions générales de vente" if lang == "fr" else "Terms of sale"
+    assert re.search(rf'data-checkout-src[^>]*>[^<]*1[.,]99[^<]*</a></p>\s*<p class="hint"><a href="legal">{terms}</a></p>', html)
     assert len(re.findall(r'<a class="btn primary" href="\.#input-section">', html)) >= 2
     assert '<script src="static/checkout.js"></script>' in html and "<script>" not in html
     assert "<!--" not in html and "CAPTURE" not in html and "SCREENSHOT" not in html and "{." not in html

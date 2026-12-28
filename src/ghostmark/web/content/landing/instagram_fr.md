@@ -54,7 +54,10 @@ Vérifiez aussi les conditions de votre outil : certains, comme Canva, interdise
 - **Gratuit :** 1 nettoyage par jour.
 - **1,99 € :** 5 nettoyages valables 24 heures. Paiement unique, sans abonnement.
 
-[Voir l'offre à 1,99 €](batch){.btn .primary data-checkout-src="instagram_fr" data-checkout-locale="fr"}
+[Obtenir 5 nettoyages pour 1,99 €](batch){.btn .primary data-checkout-src="instagram_fr" data-checkout-locale="fr"}
+
+[Conditions générales de vente](legal)
+{: .hint }
 
 ## Questions fréquentes
 
