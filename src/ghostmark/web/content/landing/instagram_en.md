@@ -14,6 +14,19 @@ Some editing tools add invisible information to your file: Content Credentials (
 
 Meta reads some of these signals when it applies its labels. That is how a real photo can be labeled after a simple background removal.
 
+**Where to look:** for a photo that was only edited, the label can be in the post's menu, not under the account name.
+
+## Our test
+
+On December 28, 2026, we posted the same real photo on Instagram twice:
+
+- **With an IPTC "edited with AI" marker:** the post's menu showed "Content in this post may have been modified with AI".
+- **After cleaning with MarkMyAss:** no notice.
+
+[[CAPTURES]]
+
+We added the marker on purpose for this test. This is a single trial, not a guarantee: Instagram can use other signals or change its rules.
+
 ## How to check your photo
 
 1. **Inspect.** Drop in the final file, the one you are about to post. MarkMyAss shows the signals it finds.

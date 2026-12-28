@@ -14,6 +14,19 @@ Some tools add invisible information to your file, such as Content Credentials (
 
 So the problem does not necessarily come from Shopify. It often comes from the file your editing tool exported, which you then upload to Instagram or use in an ad.
 
+**Where to look:** for a photo that was only edited, the label can be in the post's menu, not under the account name.
+
+## Our test
+
+On December 28, 2026, we posted the same real photo on Instagram twice:
+
+- **With an IPTC "edited with AI" marker:** the post's menu showed "Content in this post may have been modified with AI".
+- **After cleaning with MarkMyAss:** no notice.
+
+[[CAPTURES]]
+
+We added the marker on purpose for this test. This is a single trial, not a guarantee: Instagram can use other signals or change its rules.
+
 ## Check your photos in 3 steps
 
 1. **Export** the final version from your editing tool as a JPG, PNG or WebP.

@@ -361,7 +361,8 @@ def test_footer_links_are_served_on_every_public_page(client):
         html = client.get(path).text
         footer = html.split("<footer>")[1]
         assert 'href="legal"' in footer and 'href="privacy"' in footer, path
-        assert "Legal &amp; Terms" in footer and "Privacy" in footer, path
+        labels = FOOTER_FR.values() if path.startswith("/fr/") else ("Legal &amp; Terms", "Privacy")
+        assert all(label in footer for label in labels), path
     # The 404 page too.
     html = client.get("/no-such-page", headers={"accept": "text/html"}).text
     assert 'href="legal"' in html and 'href="privacy"' in html

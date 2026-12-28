@@ -326,7 +326,7 @@ def test_landing_pages_have_breadcrumb_jsonld(client, path):
     breadcrumb = next((b for b in blocks if b.get("@type") == "BreadcrumbList"), None)
     assert breadcrumb is not None, f"{path} missing BreadcrumbList structured data"
     items = breadcrumb["itemListElement"]
-    assert items[0]["name"] == "Home"
+    assert items[0]["name"] == ("Accueil" if path.startswith("/fr/") else "Home")
     assert items[0]["item"] == PUBLIC_URL
     assert items[-1]["item"] == PUBLIC_URL + path
 

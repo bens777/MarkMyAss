@@ -14,6 +14,19 @@ Certains outils ajoutent au fichier des informations invisibles, comme les Conte
 
 Le problème ne vient donc pas forcément de Shopify. Il vient souvent du fichier exporté par votre outil de retouche, que vous envoyez ensuite sur Instagram ou dans une publicité.
 
+**Où regarder ?** Pour une photo seulement retouchée, l'étiquette peut se trouver dans le menu de la publication, et non sous le nom du compte.
+
+## Notre test
+
+Le 28 décembre 2026, nous avons publié deux fois la même vraie photo sur Instagram :
+
+- **Avec un marqueur IPTC « retouchée par IA » :** le menu de la publication affichait « Content in this post may have been modified with AI » (« Le contenu de cette publication a peut-être été modifié avec l'IA »).
+- **Après nettoyage avec MarkMyAss :** aucune mention.
+
+[[CAPTURES]]
+
+Nous avions ajouté ce marqueur exprès pour le test. C'est un seul essai, pas une garantie : Instagram peut utiliser d'autres signaux ou changer ses règles.
+
 ## Vérifiez vos photos en 3 étapes
 
 1. **Exportez** la version finale depuis votre outil de retouche, en JPG, PNG ou WebP.
