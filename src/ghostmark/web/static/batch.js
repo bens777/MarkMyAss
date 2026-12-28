@@ -35,6 +35,7 @@
     offer: "api/batch/offer",
     checkout: "api/batch/checkout",
     verify: "api/batch/verify",
+    survey: "api/batch/survey",
     files: "api/batch/files",
     fileVerify: (key) => `api/batch/files/${key}/verify`,
     fileDeep: (key) => `api/batch/files/${key}/deep-clean`,
@@ -120,7 +121,7 @@
       const resp = await fetch(API.checkout, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ locale: isFr ? "fr" : "en" }),
+        body: JSON.stringify({ locale: isFr ? "fr" : "en", src: "batch" }),
       });
       if (!resp.ok) {
         showError(el("buy-error"), errText(resp, await safeJson(resp), t("Payment service unavailable.", "Service de paiement indisponible.")));
@@ -174,6 +175,7 @@
       fetch("api/free-quota/lot", { headers: sessionHeaders() }).catch(() => {});
       openLot(data);
       showRecovery(id);
+      if (data.ask_survey) showSurvey();
       return;
     }
   }
@@ -204,6 +206,23 @@
       ok.textContent = t("Access restored on this browser.", "Accès retrouvé sur ce navigateur.");
       ok.classList.remove("hidden");
     }
+  }
+
+  // --- optional question ---------------------------------------------------------------
+  // One tap, sent in the background. Whatever happens, the lot stays usable.
+  function showSurvey() {
+    const box = el("survey");
+    box.classList.remove("hidden");
+    box.querySelectorAll("[data-survey]").forEach((btn) => btn.addEventListener("click", () => {
+      box.classList.add("hidden");
+      fetch(API.survey, {
+        method: "POST",
+        headers: sessionHeaders({ "Content-Type": "application/json" }),
+        body: JSON.stringify({ answer: btn.dataset.survey }),
+      }).then((resp) => {
+        if (resp.ok) el("survey-thanks").textContent = t("Thank you!", "Merci !");
+      }).catch(() => {});
+    }));
   }
 
   // --- lot ------------------------------------------------------------------------

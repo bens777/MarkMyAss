@@ -46,7 +46,7 @@ class FakeGateway:
         self.sessions: dict[str, dict] = {CS: _session()}
         self.checkouts = 0
 
-    def create_checkout_session(self, *, success_url, cancel_url, locale):
+    def create_checkout_session(self, *, success_url, cancel_url, locale, src=None):
         self.checkouts += 1
         assert "{CHECKOUT_SESSION_ID}" in success_url
         return "https://checkout.stripe.test/session"
@@ -190,7 +190,7 @@ def test_valid_paid_session_opens_a_lot(env):
         cols = {r[1] for r in conn.execute("PRAGMA table_info(batch_payments)")}
         assert cols == {"id", "stripe_session_id", "status", "created_at", "finalized_at", "paid_at", "credits_total", "credits_used"}
         # The credit counter lives server side: one table of payments, one of counted sessions (hash tags).
-        assert [r[0] for r in conn.execute("SELECT name FROM sqlite_master WHERE type='table'")] == ["batch_payments", "lot_cleans"]
+        assert [r[0] for r in conn.execute("SELECT name FROM sqlite_master WHERE type='table'")] == ["batch_payments", "lot_cleans", "survey_totals"]
 
 
 def test_concurrent_verifications_cannot_open_two_lots(env):

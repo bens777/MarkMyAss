@@ -4,6 +4,16 @@ All notable changes to MarkMyAss (engine name: GhostMark) are documented in this
 
 ## Unreleased
 
+### Added
+
+- **Direct checkout links** (`static/checkout.js`): a click opens Stripe
+  Checkout; without JavaScript or on any error the link leads to `/batch`.
+- **Purchase source** (`src`, closed list) stored in the metadata of the
+  Checkout Session and of the payment. It also decides which page a customer
+  who cancels returns to. Unknown values are ignored.
+- **Optional question after payment**, kept as anonymous daily totals only.
+  Read them with `ghostmark survey`. Privacy policy updated.
+
 ### Fixed
 
 - **WebP: C2PA is now detected and removed.** The manifest lives in a `C2PA`
