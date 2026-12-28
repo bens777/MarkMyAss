@@ -37,7 +37,7 @@ def test_static_wiring_modal_markup_and_css():
 def _run(locale: str, mode: str, variant: str = "free") -> dict:
     out = subprocess.run(
         [_NODE, str(HARNESS), str(STATIC / "app.js"), str(STATIC / "i18n.js"), locale, mode, variant],
-        capture_output=True, text=True, timeout=60, check=True, env={**os.environ, "TZ": "UTC"},
+        capture_output=True, text=True, encoding="utf-8", timeout=60, check=True, env={**os.environ, "TZ": "UTC"},
     )
     return json.loads(out.stdout.strip().splitlines()[-1])
 
@@ -113,7 +113,7 @@ def test_time_and_remaining_helpers():
         "m.lotStatusText(3,at(3),'fr-FR',now), m.lotStatusText(1,at(3),'fr-FR',now), m.lotStatusText(0,at(3),'fr-FR',now),"
         "m.lotStatusText(1,at(3),'en-US',now), m.lotStatusText(4,at(20),'en-US',now)]));"
     )
-    out = subprocess.run([_NODE, "-e", script, str(STATIC / "i18n.js")], capture_output=True, text=True, timeout=30,
+    out = subprocess.run([_NODE, "-e", script, str(STATIC / "i18n.js")], capture_output=True, text=True, encoding="utf-8", timeout=30,
                          check=True, env={**os.environ, "TZ": "UTC"})
     got = json.loads(out.stdout.strip())
     assert got[0] == "13:00" and got[1] == "06:00 (demain)" and got[2] == "06:00 (tomorrow)"
