@@ -183,7 +183,7 @@ img, svg { max-width: 100%; height: auto; }
   flex-wrap: wrap;
   justify-content: center;
   align-items: center;
-  gap: 1.25rem;
+  gap: 1.25rem 1rem;  /* the French menu must fit on one line from 1200px */
   font-size: 0.85rem;
   margin-bottom: 1.5rem;
 }
@@ -294,6 +294,7 @@ html[data-i18n-pending] body { visibility: hidden; }
    dropdown behind the hamburger (below). */
 .nav-links { display: contents; }
 .nav-links .offer-price { white-space: nowrap; }
+.nav-icon { margin-right: 0.35rem; vertical-align: -0.18em; }
 
 /* Quiet line under the cleaner: our Instagram test. */
 .our-test-hint { margin: 0.9rem 0 0; font-size: 0.85rem; color: var(--muted); }

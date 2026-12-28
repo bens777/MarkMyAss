@@ -115,10 +115,14 @@ def test_secondary_nav_grouped_with_cta_and_toggle_outside(client):
 def test_menu_labels_and_targets_follow_the_language(client):
     html = client.get("/").text
     fr = dict(re.findall(r'"([\w.]+)": "(.*)",', (STATIC / "i18n-fr.js").read_text(encoding="utf-8")))
-    assert ">Instagram photos</a>" in html and ">Shopify photos</a>" in html
+    assert ">Instagram photos</span></a>" in html and ">Shopify photos</span></a>" in html
     assert fr["nav.instagram"] == "Photos Instagram" and fr["nav.shopify"] == "Photos Shopify"
     for topic in ("instagram", "shopify"):
-        assert f'data-i18n="nav.{topic}" data-i18n-attr="href:footer.link.{topic}.href"' in html
+        link = re.search(rf'<a href="[^"]+" data-i18n-attr="href:footer.link.{topic}.href">(.*?)</a>', html.split('id="nav-links"')[1]).group(1)
+        # The icon sits outside the translated span, so French keeps it.
+        icon, label = link.split("</svg>")
+        assert icon.startswith('<svg class="nav-icon" aria-hidden="true"') and 'stroke="currentColor"' in icon
+        assert label.startswith(f'<span data-i18n="nav.{topic}">') and "data-i18n" not in icon
         assert client.get("/" + fr[f"footer.link.{topic}.href"]).status_code == 200
 
 
