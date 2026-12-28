@@ -14,6 +14,19 @@ Certains outils de retouche ajoutent au fichier des informations invisibles : Co
 
 Meta lit certains de ces signaux pour attribuer ses étiquettes. Une vraie photo peut donc être étiquetée à cause d'un simple détourage.
 
+**Où regarder ?** Pour une photo seulement retouchée, l'étiquette peut se trouver dans le menu de la publication, et non sous le nom du compte.
+
+## Notre test
+
+Le 28 décembre 2026, nous avons publié deux fois la même vraie photo sur Instagram :
+
+- **Avec un marqueur IPTC « retouchée par IA » :** le menu de la publication affichait « Content in this post may have been modified with AI » (« Le contenu de cette publication a peut-être été modifié avec l'IA »).
+- **Après nettoyage avec MarkMyAss :** aucune mention.
+
+[[CAPTURES]]
+
+Nous avions ajouté ce marqueur exprès pour le test. C'est un seul essai, pas une garantie : Instagram peut utiliser d'autres signaux ou changer ses règles.
+
 ## Comment vérifier votre photo
 
 1. **Inspectez.** Déposez le fichier final, celui que vous allez publier. MarkMyAss affiche les signaux qu'il trouve.

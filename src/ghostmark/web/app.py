@@ -77,7 +77,8 @@ from ghostmark.web.content_render import (
     render_article_page,
     render_markdown_to_html,
 )
-from ghostmark.web.landing import render_landing_pages
+from ghostmark.web.landing import LANDING_PAGE_META, render_landing_pages
+from ghostmark.web.landing import LASTMOD as LANDING_LASTMOD
 from ghostmark.web.quota import Decision, FreeQuota
 from ghostmark.web.security_middleware import RateLimitMiddleware, SecurityHeadersMiddleware
 from ghostmark.web.seo import jsonld_script_tag, software_application_jsonld, website_jsonld
@@ -250,6 +251,7 @@ INDEXABLE_PAGES: tuple[str, ...] = (
     *(meta.path for meta in LAB_PAGE_META.values()),
     BENCHMARKS_PAGE_META.path,
     RUN_LOCAL_PAGE_META.path,
+    *(meta.path for meta in LANDING_PAGE_META.values()),
 )
 
 log = logging.getLogger("ghostmark.web")
@@ -587,7 +589,7 @@ def create_app(config: WebConfig | None = None, *, batch_gateway: Any = None) ->
             response_class=HTMLResponse,
         )
 
-    # Bilingual landing pages, not launched yet (noindex): see ghostmark.web.landing.
+    # Bilingual landing pages: see ghostmark.web.landing.
     for _landing_path, _landing_html in render_landing_pages(
         base_path=config.base_path, public_url=config.public_url, nav_html=_ARTICLE_NAV_HTML
     ).items():
@@ -681,14 +683,14 @@ def create_app(config: WebConfig | None = None, *, batch_gateway: Any = None) ->
     def robots_txt() -> PlainTextResponse:
         return PlainTextResponse(_robots_txt, media_type="text/plain")
 
-    _sitemap_lastmod = lab_data.LAST_REVIEWED
+    _landing_paths = {meta.path for meta in LANDING_PAGE_META.values()}
     _sitemap_urls = "\n".join(
         # Matches each page's actual <link rel="canonical"> exactly (the
         # homepage's canonical has no trailing slash) -- a sitemap URL that
         # disagreed with its own page's canonical would be a self-inflicted
         # consolidation signal conflict.
         f"  <url><loc>{config.public_url.rstrip('/') if path == '/' else config.public_url.rstrip('/') + path}"
-        f"</loc><lastmod>{_sitemap_lastmod}</lastmod></url>"
+        f"</loc><lastmod>{LANDING_LASTMOD if path in _landing_paths else lab_data.LAST_REVIEWED}</lastmod></url>"
         for path in INDEXABLE_PAGES
     )
     _sitemap_xml = (
@@ -791,6 +793,14 @@ Pasted text, plus these file types: .txt, .md, .json, .csv, .pdf, .png,
 - {_llms_base}/c2pa-remover
 - {_llms_base}/content-credentials-remover
 - {_llms_base}/hidden-unicode-remover
+- {_llms_base}/real-photo-labeled-ai-instagram -- real photo labeled as AI
+  on Instagram: causes, checks, limits
+- {_llms_base}/shopify-product-photos-ai-label -- same topic for product
+  photos of Shopify stores
+- {_llms_base}/fr/photo-reelle-etiquetee-ia-instagram -- Instagram page, in
+  French
+- {_llms_base}/fr/photos-produit-shopify-etiquette-ia -- Shopify page, in
+  French
 - {_llms_base}/skill -- install MarkMyAss as a Claude Skill
 - {_llms_base}/lab -- AI Watermark Lab (methodology and honest limits)
 - {_llms_base}/benchmarks -- measured results from the public test corpus

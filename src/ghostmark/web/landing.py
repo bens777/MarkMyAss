@@ -1,8 +1,6 @@
 """Bilingual landing pages: real photos wrongly labeled as AI.
 
-NOT LAUNCHED: every page is noindex, absent from the sitemap and llms.txt,
-and linked from nowhere else on the site. To launch them: set ``INDEXABLE`` to
-True and add their paths to ``INDEXABLE_PAGES`` in ``ghostmark.web.app``.
+Indexable, in the sitemap and llms.txt, and linked from the site footers.
 
 The texts live in ``content/landing/<key>.md``. Each key is also a purchase
 source, and its path the page a customer who cancels returns to: see
@@ -10,6 +8,10 @@ source, and its path the page a customer who cancels returns to: see
 """
 
 from __future__ import annotations
+
+from pathlib import Path
+
+from PIL import Image
 
 from ghostmark.web.batch import CHECKOUT_SOURCES
 from ghostmark.web.content_render import (
@@ -19,7 +21,21 @@ from ghostmark.web.content_render import (
     render_landing_markdown,
 )
 
-INDEXABLE = False
+INDEXABLE = True
+LASTMOD = "2026-12-28"  # sitemap date: update it when the texts change
+
+# The two screenshots of the "Our test" section, shown only once BOTH files exist.
+CAPTURES_DIR = Path(__file__).parent / "static" / "art"
+CAPTURES = {
+    "instagram-test-marked.webp": {
+        "fr": "Avec le marqueur : la mention apparaît dans le menu de la publication.",
+        "en": "With the marker: the notice appears in the post's menu.",
+    },
+    "instagram-test-cleaned.webp": {
+        "fr": "Après nettoyage : aucune mention dans le menu.",
+        "en": "After cleaning: no notice in the menu.",
+    },
+}
 
 
 def _meta(key: str, title: str, description: str, crumb: str) -> PageMeta:
@@ -66,6 +82,25 @@ LANDING_PAGE_META: dict[str, PageMeta] = {
 }
 
 
+def _captures_html(lang: str) -> str:
+    if not all((CAPTURES_DIR / name).is_file() for name in CAPTURES):
+        return ""
+    figures = []
+    for name, captions in CAPTURES.items():
+        with Image.open(CAPTURES_DIR / name) as image:
+            width, height = image.size
+        figures.append(
+            f'<figure><img src="static/art/{name}" alt="{captions[lang]}" width="{width}" height="{height}" '
+            f'loading="lazy" /><figcaption>{captions[lang]}</figcaption></figure>'
+        )
+    return f'<div class="test-captures">{"".join(figures)}</div>'
+
+
+def _body_html(key: str, lang: str) -> str:
+    text = (CONTENT_DIR / "landing" / f"{key}.md").read_text(encoding="utf-8")
+    return render_landing_markdown(text).replace("<p>[[CAPTURES]]</p>", _captures_html(lang))
+
+
 def _language_links(meta: PageMeta) -> str:
     links = []
     for code, path in meta.alternates[:2]:
@@ -81,7 +116,7 @@ def render_landing_pages(*, base_path: str, public_url: str, nav_html: str) -> d
     return {
         meta.path: render_article_page(
             meta=meta,
-            body_html=render_landing_markdown((CONTENT_DIR / "landing" / f"{key}.md").read_text(encoding="utf-8")),
+            body_html=_body_html(key, meta.lang),
             base_path=base_path,
             public_url=public_url,
             nav_html=nav_html.replace("</header>", _language_links(meta) + "</header>"),

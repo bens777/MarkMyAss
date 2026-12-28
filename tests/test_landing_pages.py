@@ -1,4 +1,4 @@
-"""The four bilingual landing pages: complete, consistent, and still hidden."""
+"""The four bilingual landing pages: complete, consistent, and launched."""
 
 from __future__ import annotations
 
@@ -9,11 +9,13 @@ from urllib.parse import urljoin
 
 import pytest
 from fastapi.testclient import TestClient
+from PIL import Image
 
+from ghostmark.web import landing
 from ghostmark.web.app import INDEXABLE_PAGES, create_app
 from ghostmark.web.batch import CHECKOUT_SOURCES
 from ghostmark.web.config import WebConfig
-from ghostmark.web.landing import LANDING_PAGE_META
+from ghostmark.web.landing import LANDING_PAGE_META, LASTMOD
 
 SITE = "https://markmyass.test"
 STATIC = Path(__file__).resolve().parents[1] / "src" / "ghostmark" / "web" / "static"
@@ -69,7 +71,7 @@ def test_buttons_and_no_placeholder(client, key):
     assert re.search(rf'data-checkout-src[^>]*>[^<]*1[.,]99[^<]*</a></p>\s*<p class="checkout-terms"><a href="legal">{terms}</a></p>', html)
     assert len(re.findall(r'<a class="btn primary" href="\.#input-section">', html)) >= 2
     assert '<script src="static/checkout.js"></script>' in html and "<script>" not in html
-    assert "<!--" not in html and "CAPTURE" not in html and "SCREENSHOT" not in html and "{." not in html
+    assert "<!--" not in html and "CAPTURE" not in html and "[[" not in html and "SCREENSHOT" not in html and "{." not in html
 
 
 @pytest.mark.parametrize(("base_path", "public_url"), [("/", SITE), ("/ghostmark/", f"{SITE}/ghostmark")])
@@ -98,13 +100,60 @@ def test_every_internal_link_works_with_the_base_tag(base_path, public_url):
             assert CHECKOUT_SOURCES[f"{other}_{lang}"] in seen and {"/legal", "/privacy", "/"} <= seen
 
 
-def test_pages_stay_hidden_until_launch(client):
-    paths = [m.path for m in LANDING_PAGE_META.values()]
-    for path in paths:
-        assert '<meta name="robots" content="noindex" />' in client.get(path).text
-    public = [client.get(p).text for p in (*INDEXABLE_PAGES, "/legal", "/privacy", "/sitemap.xml", "/llms.txt", "/robots.txt")]
-    public += [(STATIC / n).read_text(encoding="utf-8") for n in ("batch.html", "batch.js", "app.js", "i18n-fr.js")]
-    assert not [p for p in paths if any(p.lstrip("/") in text for text in public)]
+def test_pages_are_launched(client):
+    sitemap, llms = client.get("/sitemap.xml").text, client.get("/llms.txt").text
+    for meta in LANDING_PAGE_META.values():
+        resp = client.get(meta.path)
+        assert '<meta name="robots" content="index, follow" />' in resp.text and "x-robots-tag" not in resp.headers
+        assert meta.path in INDEXABLE_PAGES
+        assert f"<loc>{SITE}{meta.path}</loc><lastmod>{LASTMOD}</lastmod>" in sitemap
+        assert SITE + meta.path in llms
+
+
+def _paths(lang):
+    return [CHECKOUT_SOURCES[f"{topic}_{lang}"].lstrip("/") for topic in ("instagram", "shopify")]
+
+
+def test_footers_link_to_the_pages_in_the_readers_language(client):
+    # Fixed-language pages: only the links of that language.
+    for path in (p for p in INDEXABLE_PAGES if p != "/"):
+        footer = client.get(path).text.split("<footer>")[1]
+        mine, other = ("fr", "en") if path.startswith("/fr/") else ("en", "fr")
+        assert all(f'href="{p}"' in footer for p in _paths(mine)), path
+        assert not any(f'href="{p}"' in footer for p in _paths(other)), path
+    # Translated pages: English source, label and target both swapped to French.
+    fr = dict(re.findall(r'"(footer\.link\.[\w.]+)": "([^"]+)"', (STATIC / "i18n-fr.js").read_text(encoding="utf-8")))
+    for name in ("index.html", "batch.html", "legal.html", "privacy.html"):
+        footer = (STATIC / name).read_text(encoding="utf-8").split("<footer>")[1]
+        for topic, english, french in zip(("instagram", "shopify"), _paths("en"), _paths("fr"), strict=True):
+            key = f"footer.link.{topic}"
+            assert f'<a href="{english}" data-i18n="{key}" data-i18n-attr="href:{key}.href">' in footer, name
+            assert fr[f"{key}.href"] == french and "étiquetée" in fr[key]
+
+
+@pytest.mark.parametrize("key", KEYS)
+def test_our_test_section_is_honest(client, key):
+    html = client.get(LANDING_PAGE_META[key].path).text
+    fr = key.endswith("_fr")
+    section = html.split(">Notre test</h2>" if fr else ">Our test</h2>")[1].split("<h2")[0]
+    expected = (
+        ("28 décembre 2026", "exprès pour le test", "un seul essai, pas une garantie")
+        if fr
+        else ("December 28, 2026", "on purpose for this test", "a single trial, not a guarantee")
+    )
+    assert all(text in section for text in (*expected, "Content in this post may have been modified with AI"))
+    assert ("dans le menu de la publication, et non sous le nom du compte" if fr else "in the post's menu, not under the account name") in html
+
+
+def test_screenshots_appear_only_once_both_files_exist(tmp_path, monkeypatch):
+    monkeypatch.setattr(landing, "CAPTURES_DIR", tmp_path)
+    names = list(landing.CAPTURES)
+    Image.new("RGB", (30, 60)).save(tmp_path / names[0])
+    assert "[[" not in landing._body_html("instagram_fr", "fr") and "<figure" not in landing._body_html("instagram_fr", "fr")
+    Image.new("RGB", (30, 50)).save(tmp_path / names[1])
+    for key in KEYS:
+        html = landing._body_html(key, key.split("_")[1])
+        assert re.findall(r'<img src="static/art/([\w.-]+)" alt="[^"]+" width="30" height="(\d+)"', html) == [(names[0], "60"), (names[1], "50")]
 
 
 def test_other_article_pages_are_unchanged(client):

@@ -47,6 +47,10 @@ _FOOTER_FR = (
     '<p class="footer-ecosystem"><a href="https://magicconnect.ai/?utm_source=markmyass'
     '&amp;utm_medium=footer&amp;utm_campaign=ecosystem" rel="noopener">MagicConnect.ai</a>'
     ' — les conversations clients IA, automatisées.</p>'
+    '<nav class="footer-sitemap" aria-label="Plus de pages MarkMyAss">'
+    '<a href="fr/photo-reelle-etiquetee-ia-instagram">Vraie photo étiquetée IA sur Instagram</a>'
+    '<a href="fr/photos-produit-shopify-etiquette-ia">Photos produit Shopify étiquetées IA</a>'
+    '</nav>'
     '<nav class="footer-sitemap footer-legal" aria-label="Pages légales">'
     '<a href="legal">Mentions légales &amp; CGV</a><a href="privacy">Confidentialité</a></nav>'
 )
@@ -148,6 +152,10 @@ def render_article_page(
         '<p class="footer-ecosystem"><a href="https://magicconnect.ai/?utm_source=markmyass'
         '&amp;utm_medium=footer&amp;utm_campaign=ecosystem" rel="noopener">MagicConnect.ai</a>'
         ' — AI customer conversations, automated.</p>'
+        '<nav class="footer-sitemap" aria-label="More MarkMyAss pages">'
+        '<a href="real-photo-labeled-ai-instagram">Real Photo Labeled AI on Instagram</a>'
+        '<a href="shopify-product-photos-ai-label">Shopify Product Photos Labeled AI</a>'
+        '</nav>'
         # Legal notice / terms of sale and privacy policy, on every page.
         # These article pages are English-only, hence the English labels.
         '<nav class="footer-sitemap footer-legal" aria-label="Legal pages">'

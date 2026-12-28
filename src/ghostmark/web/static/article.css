@@ -243,3 +243,9 @@
 /* Quiet link to the terms of sale, under a direct purchase button. */
 .checkout-terms { margin-top: 0.6rem; font-size: 0.8rem; }
 .article .checkout-terms a { color: var(--muted); }
+
+/* The two screenshots of the "Our test" section, side by side when they fit. */
+.test-captures { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1rem; margin: 1.25rem 0; }
+.test-captures figure { margin: 0; }
+.test-captures img { display: block; width: 100%; height: auto; border: 1px solid var(--border); border-radius: 8px; }
+.test-captures figcaption { margin-top: 0.4rem; font-size: 0.85rem; color: var(--muted); }

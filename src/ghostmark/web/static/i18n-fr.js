@@ -197,6 +197,11 @@
     "footer.link.c2pa": "Suppresseur C2PA",
     "footer.link.contentcred": "Suppresseur de Content Credentials",
     "footer.link.unicode": "Suppresseur d'Unicode caché",
+    // These two links also change target: each language has its own page.
+    "footer.link.instagram": "Vraie photo étiquetée IA sur Instagram",
+    "footer.link.instagram.href": "fr/photo-reelle-etiquetee-ia-instagram",
+    "footer.link.shopify": "Photos produit Shopify étiquetées IA",
+    "footer.link.shopify.href": "fr/photos-produit-shopify-etiquette-ia",
     "footer.discord.aria": "Rejoindre la communauté Discord de MarkMyAss",
     "footer.discord.alt": "Pirate regardant dans une longue-vue",
     "footer.discord.label": "Rejoindre l'équipage →",
