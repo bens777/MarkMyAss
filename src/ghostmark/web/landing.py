@@ -110,6 +110,11 @@ def _language_links(meta: PageMeta) -> str:
     return f'<nav class="lang-switch" aria-label="{label}">' + '<span class="lang-sep" aria-hidden="true">|</span>'.join(links) + "</nav>"
 
 
+def _tool_link(meta: PageMeta) -> str:
+    label = "Nettoyer une photo" if meta.lang == "fr" else "Clean a photo"
+    return f'<a class="tool-link" href=".#input-section">{label}</a>'
+
+
 def render_landing_pages(*, base_path: str, public_url: str, nav_html: str) -> dict[str, str]:
     """path -> full HTML. ``nav_html`` is the header shared by all article pages."""
 
@@ -119,7 +124,7 @@ def render_landing_pages(*, base_path: str, public_url: str, nav_html: str) -> d
             body_html=_body_html(key, meta.lang),
             base_path=base_path,
             public_url=public_url,
-            nav_html=nav_html.replace("</header>", _language_links(meta) + "</header>"),
+            nav_html=nav_html.replace("</header>", _tool_link(meta) + _language_links(meta) + "</header>"),
             scripts=("static/checkout.js",),
         )
         for key, meta in LANDING_PAGE_META.items()
