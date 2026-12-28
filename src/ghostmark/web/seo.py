@@ -139,7 +139,7 @@ def jsonld_script_tag(data: dict[str, Any] | list[dict[str, Any]]) -> str:
     return f'<script type="application/ld+json">{safe}</script>'
 
 
-def breadcrumb_nav_html(public_url: str, items: list[tuple[str, str]]) -> str:
+def breadcrumb_nav_html(public_url: str, items: list[tuple[str, str]], *, label: str = "Breadcrumb") -> str:
     """Visible, crawlable breadcrumb trail matching ``breadcrumb_jsonld``.
 
     Links use base-href-relative paths (no leading slash) like every other
@@ -156,4 +156,4 @@ def breadcrumb_nav_html(public_url: str, items: list[tuple[str, str]]) -> str:
         else:
             parts.append(f'<a href="{href}">{name}</a>')
     trail = ' <span class="crumb-sep">/</span> '.join(parts)
-    return f'<nav class="breadcrumbs" aria-label="Breadcrumb">{trail}</nav>'
+    return f'<nav class="breadcrumbs" aria-label="{label}">{trail}</nav>'

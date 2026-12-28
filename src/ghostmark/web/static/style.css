@@ -272,6 +272,7 @@ img, svg { max-width: 100%; height: auto; }
   border-radius: 4px;
   line-height: 1;
 }
+a.lang-option { text-decoration: none; }
 .lang-option:hover { color: var(--accent); }
 .lang-option.active {
   color: var(--text);
