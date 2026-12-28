@@ -9,6 +9,7 @@ All notable changes to MarkMyAss (engine name: GhostMark) are documented in this
 - **Homepage menu** now leads to the Instagram and Shopify pages, in the
   reader's language, and shows the paid offer (number and price from the
   configuration). Skill, Benchmarks and Run Models Locally are in the footer.
+- Generic line icons (camera, shopping bag) in front of the two photo links.
 - A line under the cleaner links to our Instagram test; the Instagram and
   Shopify pages have a "Clean a photo" link in their header.
 
