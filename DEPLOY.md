@@ -85,6 +85,11 @@ snippet -- the application code itself arrives inside the pulled image.)
 
 **5. Pull and start MarkMyAss.**
 
+> **First installation only.** If a site is already running, and above all
+> if it sells the paid lot, follow "Updating MarkMyAss later" instead: the
+> command below uses `docker-compose.prod.yml` alone, which does not pass
+> any Stripe variable to the container.
+
 ```bash
 docker compose -f docker-compose.prod.yml pull
 docker compose -f docker-compose.prod.yml up -d
@@ -153,23 +158,127 @@ You should see the MarkMyAss page. Try pasting some text or uploading a
 small PDF/image and running through Inspect → Clean → Verify → Download
 to confirm everything works end to end.
 
+## If you sell the paid lot: use an override file
+
+`docker-compose.prod.yml` deliberately contains no payment setting. A
+variable that is only in `.env` does **not** reach the container unless a
+compose file forwards it, so starting the site with
+`docker-compose.prod.yml` alone **turns payments off** without any error.
+
+Keep a second compose file on the server, outside this repository and
+readable by administrators only. It forwards the variables by name; the
+values stay in `.env`, which must never be committed:
+
+```yaml
+services:
+  ghostmark:
+    environment:
+      GHOSTMARK_BATCH_ENABLED: "true"
+      GHOSTMARK_STRIPE_SECRET_KEY: "${GHOSTMARK_STRIPE_SECRET_KEY:?missing}"
+      GHOSTMARK_STRIPE_PRICE_ID: "${GHOSTMARK_STRIPE_PRICE_ID:?missing}"
+      GHOSTMARK_COMMERCE_DB: "/data/commerce.db"
+      GHOSTMARK_BATCH_PRICE_CENTS: "199"
+      GHOSTMARK_BATCH_MAX_FILES: "5"
+      # Set this explicitly: otherwise the GHOSTMARK_LOT_DAYS default in
+      # docker-compose.prod.yml applies (7 days, capped at 72 hours).
+      GHOSTMARK_LOT_HOURS: "24"
+```
+
+`:?missing` makes Compose refuse to start if a value is absent, instead of
+silently disabling payments. `GHOSTMARK_COMMERCE_DB` must be on the `/data`
+volume, or payment records are lost when the container is recreated.
+
 ## Updating MarkMyAss later
+
+Always use the **same compose files** as the running site. To see which ones
+and which image it uses (this prints no secret):
+
+```bash
+docker inspect -f '{{.Config.Image}} {{index .Config.Labels "com.docker.compose.project.config_files"}}' "$(docker ps -q --filter publish=8765)"
+```
+
+Do not share the output of `docker compose config` or of a full
+`docker inspect`: both print secret values.
+
+**1. Define the command once**, for the current terminal session:
 
 ```bash
 cd /opt/MarkMyAss
-git pull
-docker compose -f docker-compose.prod.yml pull
-docker compose -f docker-compose.prod.yml up -d
+# Without the paid lot, remove the second -f.
+dc() { docker compose -f docker-compose.prod.yml -f /path/to/your-override.yml "$@"; }
+curl -s http://127.0.0.1:8765/api/config   # note "batch_enabled"
 ```
+
+**2. Back up the payment database** (skip without the paid lot). This is
+safe while the site is running:
+
+```bash
+( umask 077; dc exec -T ghostmark python -c '
+import os, sqlite3, sys
+src = sqlite3.connect("file:" + os.environ["GHOSTMARK_COMMERCE_DB"] + "?mode=ro", uri=True)
+dst = sqlite3.connect("/tmp/commerce-backup.db")
+src.backup(dst)
+dst.close()
+sys.stdout.buffer.write(open("/tmp/commerce-backup.db", "rb").read())
+os.remove("/tmp/commerce-backup.db")
+' > ~/commerce-backup-$(date +%F-%H%M).db ) && ls -l ~/commerce-backup-*.db
+```
+
+Stop here if the command fails or the new file is empty.
+
+**3. Keep the current version for a rollback:**
+
+```bash
+docker tag "$(docker inspect -f '{{.Image}}' "$(dc ps -q ghostmark)")" markmyass:rollback
+git rev-parse HEAD   # note this commit
+```
+
+**4. Get the new version.** Update the files, then the image:
+
+```bash
+git pull --ff-only
+dc pull ghostmark
+```
+
+If your override sets a locally built `image:`, `pull` does not update it.
+Rebuild it under that same name instead:
+`docker build -t <image-name-from-your-override> .`
+
+**5. Start it, then check that payments are still on:**
+
+```bash
+dc up -d
+sleep 15
+curl -s http://127.0.0.1:8765/health
+curl -s http://127.0.0.1:8765/api/config
+```
+
+If the site sells the paid lot, `batch_enabled` must be `true`. If it is
+not, roll back immediately.
 
 No Caddy changes are needed for a routine update (only if this guide's
 deploy files change, which will be called out in the project's
 CHANGELOG.md).
 
-## Checking logs / troubleshooting
+### Rolling back
 
 ```bash
-docker compose -f docker-compose.prod.yml logs -f
+printf 'services:\n  ghostmark:\n    image: markmyass:rollback\n    pull_policy: never\n' > ~/markmyass-rollback.yml
+dc -f ~/markmyass-rollback.yml up -d
+curl -s http://127.0.0.1:8765/api/config
+```
+
+This restores the previous image and keeps the payment database as it is.
+Do not restore the database backup unless the database itself is damaged:
+it would erase the payments made since. If the compose files changed too,
+first run `git checkout <commit noted in step 3>`.
+
+## Checking logs / troubleshooting
+
+These commands use the `dc` shortcut defined in "Updating MarkMyAss later".
+
+```bash
+dc logs -f
 ```
 
 Press Ctrl+C to stop watching.
@@ -177,13 +286,13 @@ Press Ctrl+C to stop watching.
 To check the container is healthy:
 
 ```bash
-docker compose -f docker-compose.prod.yml ps
+dc ps
 ```
 
 To restart it:
 
 ```bash
-docker compose -f docker-compose.prod.yml restart
+dc restart
 ```
 
 ## What's different from running MarkMyAss locally
@@ -201,7 +310,7 @@ tool.
 
 ## Configuration reference
 
-All of these are set in `docker-compose.prod.yml` already, with
+The variables below are set in `docker-compose.prod.yml` already, with
 reasonable defaults. You only need to touch them if you want to change
 behavior:
 

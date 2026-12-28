@@ -12,6 +12,9 @@ All notable changes to MarkMyAss (engine name: GhostMark) are documented in this
 - **Phone photos stay upright after cleaning** (JPEG, PNG, WebP). When the
   EXIF orientation is not the default, the EXIF block is replaced by a
   minimal one holding only that tag -- no device, date, GPS or software.
+- **`DEPLOY.md`: the update command could turn payments off.** The guide now
+  uses the same compose files as the running site, and covers the payment
+  database backup, a post-deploy check and rollback.
 
 ### Added
 
