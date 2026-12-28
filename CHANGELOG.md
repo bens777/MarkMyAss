@@ -13,6 +13,9 @@ All notable changes to MarkMyAss (engine name: GhostMark) are documented in this
   who cancels returns to. Unknown values are ignored.
 - **Four landing pages** (French and English) about real photos wrongly
   labeled as AI. Not launched: `noindex`, outside the sitemap, not linked.
+- **Mandatory terms-of-sale box on Stripe Checkout**, for every purchase
+  (`GHOSTMARK_STRIPE_TERMS_CONSENT`, off by default: the terms URL must first
+  be set in the Stripe account).
 - **Terms of sale: new Article 7, acceptable use.** "Governing law" becomes
   Article 8.
 - **Optional question after payment**, kept as anonymous daily totals only.

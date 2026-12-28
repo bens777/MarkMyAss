@@ -54,7 +54,10 @@ Check the terms of your editing tool too: some, such as Canva, do not allow you 
 - **Free:** 1 clean per day.
 - **€1.99:** 5 cleanings valid for 24 hours. One payment, no subscription.
 
-[See the €1.99 offer](batch){.btn .primary data-checkout-src="instagram_en" data-checkout-locale="en"}
+[Get 5 cleanings for €1.99](batch){.btn .primary data-checkout-src="instagram_en" data-checkout-locale="en"}
+
+[Terms of sale](legal)
+{: .hint }
 
 ## Frequently asked questions
 

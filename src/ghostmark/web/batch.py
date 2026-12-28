@@ -302,15 +302,37 @@ class PaymentStore:
 class StripeGateway:
     """Thin wrapper over the official SDK: the two calls the MVP needs."""
 
-    def __init__(self, *, secret_key: str, price_id: str) -> None:
+    def __init__(self, *, secret_key: str, price_id: str, terms_url: str | None = None, credits: int = DEFAULT_CREDITS) -> None:
         self._secret_key = secret_key
         self._price_id = price_id
+        self._terms_url = terms_url  # set = the terms-of-sale box is mandatory
+        self._credits = credits
 
     def _client(self):
         import stripe
 
         stripe.api_key = self._secret_key
         return stripe
+
+    def _terms_consent(self, locale: str) -> dict[str, Any]:
+        """The mandatory box. Its text must stay consistent with Article 5 of /legal."""
+
+        if not self._terms_url:
+            return {}
+        if locale == "fr":
+            message = (
+                f"J'accepte les [CGV]({self._terms_url}). Je demande l'accès immédiat à mes {self._credits} nettoyages "
+                "et je reconnais perdre mon droit de rétractation dès que cet accès commence."
+            )
+        else:
+            message = (
+                f"I accept the [terms of sale]({self._terms_url}). I request immediate access to my {self._credits} "
+                "cleanings and acknowledge that I lose my right of withdrawal as soon as this access begins."
+            )
+        return {
+            "consent_collection": {"terms_of_service": "required"},
+            "custom_text": {"terms_of_service_acceptance": {"message": message}},
+        }
 
     def create_checkout_session(self, *, success_url: str, cancel_url: str, locale: str, src: str | None = None) -> str:
         metadata = {**_CHECKOUT_METADATA, **({"src": src} if src else {})}
@@ -324,6 +346,7 @@ class StripeGateway:
             metadata=metadata,
             # Same labels on the payment itself, to see them in Stripe's payment list.
             payment_intent_data={"metadata": metadata},
+            **self._terms_consent(locale),
         )
         return session["url"]
 
@@ -1016,7 +1039,12 @@ def install(
         if missing:
             log.warning("GHOSTMARK_BATCH_ENABLED is set but %s missing; batch feature stays off", ", ".join(missing))
             return None
-        gateway = StripeGateway(secret_key=config.stripe_secret_key, price_id=config.stripe_price_id)
+        gateway = StripeGateway(
+            secret_key=config.stripe_secret_key,
+            price_id=config.stripe_price_id,
+            terms_url=f"{config.public_url.rstrip('/')}{config.base_path.rstrip('/')}/legal" if config.stripe_terms_consent else None,
+            credits=config.batch_max_files,
+        )
 
     db_path = config.commerce_db_path or str(Path(tempfile.gettempdir()) / "ghostmark-commerce.db")
     try:

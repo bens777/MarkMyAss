@@ -18,7 +18,7 @@ from typer.testing import CliRunner
 from ghostmark.cli import app as cli
 from ghostmark.web.app import create_app
 from ghostmark.web.batch import CHECKOUT_SOURCES, StripeGateway
-from ghostmark.web.config import WebConfig
+from ghostmark.web.config import WebConfig, load_config
 from ghostmark.web.survey import ANSWERS
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -95,6 +95,48 @@ def test_a_payment_with_a_source_opens_five_cleanings(env):
     gateway.metadata = {"markmyass": "batch", "src": "instagram_en"}
     lot = client.post("/api/batch/verify", json={"session_id": "cs_new"}).json()
     assert lot["cleanings_left"] == 5 and lot["window_hours"] == 24
+
+
+# --- mandatory terms-of-sale box ------------------------------------------------------------
+
+
+def _checkout_call(tmp_path, monkeypatch, *, consent, locale, src=None):
+    """What the real gateway sends to Stripe, through the whole app (SDK call replaced)."""
+
+    sent = {}
+    monkeypatch.setattr(stripe.checkout.Session, "create", lambda **kw: sent.update(kw) or {"url": "https://x.test"})
+    config = WebConfig(
+        mode="hosted", base_path="/", public_url=BASE, session_ttl_seconds=600, rate_limit_per_minute=1000,
+        max_concurrent_jobs=4, processing_timeout_seconds=30, max_upload_mb=10, stats_db_path=str(tmp_path / "stats.db"),
+        batch_enabled=True, commerce_db_path=str(tmp_path / "commerce.db"), stripe_secret_key="sk_test_dummy",
+        stripe_price_id="price_dummy", stripe_terms_consent=consent,
+    )
+    with TestClient(create_app(config)) as client:
+        assert client.post("/api/batch/checkout", json={"locale": locale, "src": src}).status_code == 200
+    return sent
+
+
+@pytest.mark.parametrize("src", ["batch", "instagram_fr", None])
+@pytest.mark.parametrize(("locale", "message"), [
+    ("fr", f"J'accepte les [CGV]({BASE}/legal). Je demande l'accès immédiat à mes 5 nettoyages et je reconnais "
+           "perdre mon droit de rétractation dès que cet accès commence."),
+    ("en", f"I accept the [terms of sale]({BASE}/legal). I request immediate access to my 5 cleanings and acknowledge "
+           "that I lose my right of withdrawal as soon as this access begins."),
+])
+def test_terms_box_is_required_for_every_purchase_when_enabled(tmp_path, monkeypatch, locale, message, src):
+    sent = _checkout_call(tmp_path, monkeypatch, consent=True, locale=locale, src=src)
+    assert sent["consent_collection"] == {"terms_of_service": "required"}
+    assert sent["custom_text"] == {"terms_of_service_acceptance": {"message": message}}
+    assert len(message) <= 1200  # Stripe's limit
+
+
+def test_terms_box_is_absent_by_default(tmp_path, monkeypatch):
+    sent = _checkout_call(tmp_path, monkeypatch, consent=False, locale="fr")
+    assert "consent_collection" not in sent and "custom_text" not in sent
+    monkeypatch.delenv("GHOSTMARK_STRIPE_TERMS_CONSENT", raising=False)
+    assert load_config().stripe_terms_consent is False
+    monkeypatch.setenv("GHOSTMARK_STRIPE_TERMS_CONSENT", "true")
+    assert load_config().stripe_terms_consent is True
 
 
 # --- the optional question ------------------------------------------------------------------

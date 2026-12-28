@@ -52,6 +52,9 @@ class WebConfig:
     # never serialized by /api/config.
     batch_enabled: bool = False
     commerce_db_path: str | None = None
+    # Mandatory "I accept the terms of sale" box on Stripe Checkout. Off by
+    # default: Stripe rejects it until a terms URL is set in the account.
+    stripe_terms_consent: bool = False
     stripe_secret_key: str = ""
     stripe_price_id: str = ""
     # The server re-checks every paid Checkout Session against this amount
@@ -133,6 +136,7 @@ def load_config() -> WebConfig:
         max_upload_mb=_env_int("GHOSTMARK_MAX_UPLOAD_MB", 50),
         stats_db_path=(os.environ.get("GHOSTMARK_STATS_DB", "").strip() or None),
         batch_enabled=_env_str("GHOSTMARK_BATCH_ENABLED", "false").lower() in ("1", "true", "yes"),
+        stripe_terms_consent=_env_str("GHOSTMARK_STRIPE_TERMS_CONSENT", "false").lower() in ("1", "true", "yes"),
         commerce_db_path=(os.environ.get("GHOSTMARK_COMMERCE_DB", "").strip() or None),
         stripe_secret_key=_env_str("GHOSTMARK_STRIPE_SECRET_KEY", ""),
         stripe_price_id=_env_str("GHOSTMARK_STRIPE_PRICE_ID", ""),

@@ -177,6 +177,10 @@ services:
       GHOSTMARK_STRIPE_SECRET_KEY: "${GHOSTMARK_STRIPE_SECRET_KEY:?missing}"
       GHOSTMARK_STRIPE_PRICE_ID: "${GHOSTMARK_STRIPE_PRICE_ID:?missing}"
       GHOSTMARK_COMMERCE_DB: "/data/commerce.db"
+      # Mandatory terms-of-sale box on Stripe Checkout. Set to "true" only
+      # after adding https://<your-domain>/legal as the terms of service URL in
+      # your Stripe account: without it Stripe refuses every new payment.
+      GHOSTMARK_STRIPE_TERMS_CONSENT: "false"
       GHOSTMARK_BATCH_PRICE_CENTS: "199"
       GHOSTMARK_BATCH_MAX_FILES: "5"
       # Set this explicitly: otherwise the GHOSTMARK_LOT_DAYS default in
