@@ -156,7 +156,14 @@ def test_screenshots_appear_only_once_both_files_exist(tmp_path, monkeypatch):
         assert re.findall(r'<img src="static/art/([\w.-]+)" alt="[^"]+" width="30" height="(\d+)"', html) == [(names[0], "60"), (names[1], "50")]
 
 
+@pytest.mark.parametrize("key", KEYS)
+def test_header_links_to_the_tool(client, key):
+    header = client.get(LANDING_PAGE_META[key].path).text.split("<header")[1].split("</header>")[0]
+    label = "Nettoyer une photo" if key.endswith("_fr") else "Clean a photo"
+    assert f'<a class="tool-link" href=".#input-section">{label}</a>' in header
+
+
 def test_other_article_pages_are_unchanged(client):
     html = client.get("/c2pa-remover").text
     assert '<html lang="en">' in html and 'content="index, follow"' in html
-    assert "hreflang" not in html and "checkout.js" not in html
+    assert "hreflang" not in html and "checkout.js" not in html and "tool-link" not in html

@@ -147,11 +147,18 @@
     }
   }
 
+  function formatPrice(cents) {
+    const amount = (cents / 100).toFixed(2);
+    return isFr ? `${amount.replace(".", ",")} €` : `€${amount}`;
+  }
+
   function applyConfig(config) {
     const hosted = config.mode === "hosted";
     document.querySelectorAll(".hosted-only").forEach((elm) => elm.classList.toggle("hidden", !hosted));
     // The paid batch link appears only when the server actually has the
     // feature enabled and configured (see /api/config.batch_enabled).
+    document.querySelectorAll(".offer-credits").forEach((elm) => { elm.textContent = String(config.batch_max_files); });
+    document.querySelectorAll(".offer-price").forEach((elm) => { elm.textContent = formatPrice(config.batch_price_cents); });
     document.querySelectorAll(".batch-only").forEach((elm) => elm.classList.toggle("hidden", !config.batch_enabled));
 
     if (hosted) {
@@ -700,8 +707,7 @@
   function showQuotaUsed(info) {
     info = info || {};
     closeQuotaDialog(false);
-    const cents = Number(info.price_cents) || 199;
-    const price = isFr ? `${(cents / 100).toFixed(2).replace(".", ",")} €` : `€${(cents / 100).toFixed(2)}`;
+    const price = formatPrice(Number(info.price_cents) || 199);
     const credits = info.credits || 5;
     const hours = info.lot_hours || 24;
     const isText = state.mode === "text";

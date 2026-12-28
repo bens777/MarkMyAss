@@ -92,13 +92,53 @@ def test_secondary_nav_grouped_with_cta_and_toggle_outside(client):
     nav_links = re.search(r'<div id="nav-links" class="nav-links">(.*?)</div>', html, re.S)
     assert nav_links, "secondary nav group missing"
     inner = nav_links.group(1)
-    for href in ("#input-section", "skill", "lab", "benchmarks", "run-ai-locally"):
-        assert f'href="{href}"' in inner
-    assert "github.com/bens777/MarkMyAss" in inner
+    assert re.findall(r'href="([^"]+)"', inner) == [
+        "#input-section",
+        "real-photo-labeled-ai-instagram",
+        "shopify-product-photos-ai-label",
+        "batch",
+        "lab",
+        "https://github.com/bens777/MarkMyAss",
+    ]
+    assert '<a href="batch" class="batch-only hidden"' in inner  # shown by app.js only when payments are on
+    # Moved out of the menu: exactly one link each, in the footer.
+    footer = html.split("<footer>", 1)[1]
+    for href in ("skill", "benchmarks", "run-ai-locally"):
+        assert f'href="{href}"' not in inner and footer.count(f'href="{href}"') == 1
+        assert client.get(f"/{href}").status_code == 200
     # CTA and theme toggle live OUTSIDE the collapsible group.
     assert "pixacash.com" not in inner
     assert "theme-toggle" not in inner
     assert "nav-burger" not in inner
+
+
+def test_menu_labels_and_targets_follow_the_language(client):
+    html = client.get("/").text
+    fr = dict(re.findall(r'"([\w.]+)": "(.*)",', (STATIC / "i18n-fr.js").read_text(encoding="utf-8")))
+    assert ">Instagram photos</a>" in html and ">Shopify photos</a>" in html
+    assert fr["nav.instagram"] == "Photos Instagram" and fr["nav.shopify"] == "Photos Shopify"
+    for topic in ("instagram", "shopify"):
+        assert f'data-i18n="nav.{topic}" data-i18n-attr="href:footer.link.{topic}.href"' in html
+        assert client.get("/" + fr[f"footer.link.{topic}.href"]).status_code == 200
+
+
+def test_our_test_line_points_to_the_section_in_each_language(client):
+    html = client.get("/").text
+    fr = (STATIC / "i18n-fr.js").read_text(encoding="utf-8")
+    card = html.split('id="input-section"')[1].split("</section>")[0]
+    en_href = re.search(r'data-i18n="tool.ourtest">[^<]*<a href="([^"]+)">See our test\.</a>', card).group(1)
+    fr_href = re.search(r"\"tool.ourtest\": \"[^<]*<a href='([^']+)'>Voyez notre test\.</a>", fr).group(1)
+    # Below the main button, so that the button does not move down.
+    assert card.index('id="btn-inspect"') < card.index("tool.ourtest")
+    for href, lang in ((en_href, "en"), (fr_href, "fr")):
+        path, anchor = href.split("#")
+        page = client.get("/" + path).text
+        assert f'<html lang="{lang}">' in page and f'<h2 id="{anchor}">' in page
+
+
+def test_config_gives_the_menu_its_number_and_price():
+    cfg = TestClient(create_app(_config(batch_price_cents=349, batch_max_files=7))).get("/api/config").json()
+    assert (cfg["batch_max_files"], cfg["batch_price_cents"], cfg["batch_enabled"]) == (7, 349, False)
 
 
 def test_burger_button_aria_wiring(client):

@@ -21,6 +21,30 @@
   color: var(--accent);
 }
 
+/* "Clean a photo", in the header of the Instagram and Shopify pages. The
+   padding is a touch area only: the margin cancels it, so the header keeps
+   its height and the main button stays where it was. */
+.article-header .tool-link {
+  margin: -0.6rem 0 -0.6rem auto;
+  padding: 0.6rem 0;
+  font-size: 0.9rem;
+  font-weight: 700;
+  white-space: nowrap;
+  color: var(--accent);
+}
+.article-header > * { flex-shrink: 0; }
+.article-header .brand-link { white-space: nowrap; }
+@media (max-width: 480px) {
+  .article-header { gap: 0.6rem; }
+  .article-header .brand-link { font-size: 0.95rem; }
+  .article-header .tool-link { font-size: 0.8rem; }
+}
+/* Not enough room for one line: compact second line. */
+@media (max-width: 400px) {
+  .article-header:has(.tool-link) { flex-wrap: wrap; row-gap: 0; margin-bottom: 0.6rem; }
+  .article-header .tool-link { order: 1; flex-basis: 100%; margin: 0; padding: 0.35rem 0; }
+}
+
 .breadcrumbs {
   font-size: 0.82rem;
   color: var(--muted);

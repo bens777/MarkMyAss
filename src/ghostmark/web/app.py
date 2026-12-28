@@ -857,6 +857,9 @@ Proof, not promises.
             # True only when the paid batch lot is enabled AND fully
             # configured (see ghostmark.web.batch.install). Never any secret.
             "batch_enabled": getattr(app.state, "batch", None) is not None,
+            # Shown in the homepage menu, so the offer is never typed twice.
+            "batch_max_files": config.batch_max_files,
+            "batch_price_cents": config.batch_price_cents,
         }
 
     # Public, aggregate-only social-proof numbers. No personal data, no

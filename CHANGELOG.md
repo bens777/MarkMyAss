@@ -4,6 +4,14 @@ All notable changes to MarkMyAss (engine name: GhostMark) are documented in this
 
 ## Unreleased
 
+### Changed
+
+- **Homepage menu** now leads to the Instagram and Shopify pages, in the
+  reader's language, and shows the paid offer (number and price from the
+  configuration). Skill, Benchmarks and Run Models Locally are in the footer.
+- A line under the cleaner links to our Instagram test; the Instagram and
+  Shopify pages have a "Clean a photo" link in their header.
+
 ### Added
 
 - **Direct checkout links** (`static/checkout.js`): a click opens Stripe

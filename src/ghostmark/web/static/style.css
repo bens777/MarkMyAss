@@ -293,6 +293,11 @@ html[data-i18n-pending] body { visibility: hidden; }
    links flow exactly as they always did. Mobile turns it into a compact
    dropdown behind the hamburger (below). */
 .nav-links { display: contents; }
+.nav-links .offer-price { white-space: nowrap; }
+
+/* Quiet line under the cleaner: our Instagram test. */
+.our-test-hint { margin: 0.9rem 0 0; font-size: 0.85rem; color: var(--muted); }
+.our-test-hint a { color: var(--accent); }
 .nav-burger { display: none; }
 .nav-cta-short { display: none; }
 
