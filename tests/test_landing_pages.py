@@ -137,9 +137,9 @@ def test_our_test_section_is_honest(client, key):
     fr = key.endswith("_fr")
     section = html.split(">Notre test</h2>" if fr else ">Our test</h2>")[1].split("<h2")[0]
     expected = (
-        ("28 décembre 2026", "exprès pour le test", "un seul essai, pas une garantie")
+        ("28 décembre 2026", "un marqueur IPTC « retouchée par IA » et une signature C2PA", "exprès pour le test", "Nous ne savons pas lequel des deux signaux", "un seul essai, pas une garantie")
         if fr
-        else ("December 28, 2026", "on purpose for this test", "a single trial, not a guarantee")
+        else ("December 28, 2026", "marker and a C2PA signature", "on purpose for this test", "We do not know which of the two signals", "a single trial, not a guarantee")
     )
     assert all(text in section for text in (*expected, "Content in this post may have been modified with AI"))
     assert ("dans le menu de la publication, et non sous le nom du compte" if fr else "in the post's menu, not under the account name") in html

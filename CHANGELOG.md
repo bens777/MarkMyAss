@@ -24,6 +24,8 @@ All notable changes to MarkMyAss (engine name: GhostMark) are documented in this
 
 ### Fixed
 
+- **Homepage no longer scrolls sideways on phones.** The header was too
+  wide; up to 520px its partner link now sits on a second line.
 - **WebP: C2PA is now detected and removed.** The manifest lives in a `C2PA`
   RIFF chunk that was previously ignored; c2patool verification now covers
   WebP too.
