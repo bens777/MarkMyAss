@@ -22,10 +22,10 @@ Le problème ne vient donc pas forcément de Shopify. Il vient souvent du fichie
 
 Plusieurs photos ? Traitez jusqu'à 5 images à la fois et récupérez-les dans un ZIP.
 
-[Nettoyer 5 photos pour 1,99 €](batch){.btn .primary data-checkout-src="shopify_fr" data-checkout-locale="fr"}
+[Nettoyer 5 photos pour 1,99&nbsp;€](batch){.btn .primary data-checkout-src="shopify_fr" data-checkout-locale="fr"}
 
 [Conditions générales de vente](legal)
-{: .hint }
+{: .checkout-terms }
 
 ## Quelles photos nettoyer ?
 

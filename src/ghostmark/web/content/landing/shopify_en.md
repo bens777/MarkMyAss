@@ -25,7 +25,7 @@ Several photos? Process up to 5 images at once and download them in a ZIP.
 [Clean 5 photos for €1.99](batch){.btn .primary data-checkout-src="shopify_en" data-checkout-locale="en"}
 
 [Terms of sale](legal)
-{: .hint }
+{: .checkout-terms }
 
 ## Which photos should you clean?
 

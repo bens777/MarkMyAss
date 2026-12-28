@@ -239,3 +239,7 @@
   color: var(--border);
   opacity: 0.6;
 }
+
+/* Quiet link to the terms of sale, under a direct purchase button. */
+.checkout-terms { margin-top: 0.6rem; font-size: 0.8rem; }
+.article .checkout-terms a { color: var(--muted); }
