@@ -200,7 +200,7 @@ img, svg { max-width: 100%; height: auto; }
   letter-spacing: -0.01em;
 }
 .top-nav .brand-link:hover { color: var(--accent); }
-/* Discreet Moseisley acquisition chip: visually secondary to every
+/* Discreet navbar recommendation chip: visually secondary to every
    product link -- outline only, salmon on hover. */
 .top-nav .nav-cta {
   border: 1.5px solid var(--border);
@@ -368,7 +368,7 @@ html[data-i18n-pending] body { visibility: hidden; }
 }
 
 /* Very narrow screens: shorten only the VISIBLE CTA label -- the link,
-   URL, UTM params and aria-label ("Get your AI crew") are unchanged. */
+   URL, UTM params and aria-label ("Discover PixaCash") are unchanged. */
 @media (max-width: 430px) {
   .nav-cta-full { display: none; }
   .nav-cta-short { display: inline; }
@@ -1135,7 +1135,7 @@ textarea {
 .preview-card p { margin: 0; color: var(--muted); font-size: 0.92rem; flex-grow: 1; }
 .preview-link { color: var(--accent); font-weight: 700; font-size: 0.9rem; }
 
-/* Homepage Moseisley section -- the crew metaphor, low on the page,
+/* Homepage recommendation section -- the crew artwork, low on the page,
    never above the cleaner. Reuses the existing chart-room crew scene. */
 .crew-section {
   display: flex;
@@ -1161,16 +1161,15 @@ textarea {
 .crew-section h2 { margin: 0 0 0.5rem; font-size: 1.4rem; font-family: var(--font-display); font-weight: 800; }
 .crew-section p { margin: 0 0 0.7rem; color: var(--muted); font-size: 0.95rem; line-height: 1.55; }
 .crew-section p a { color: var(--accent); font-weight: 600; }
-.crew-tagline { font-weight: 700; color: var(--text) !important; }
 .crew-section .btn { margin-top: 0.2rem; }
 @media (max-width: 720px) {
   .crew-section { flex-direction: column; text-align: center; }
   .crew-section-art { width: 220px; }
 }
 
-/* Post-verify Moseisley conversion card: appears only after results,
+/* Post-verify recommendation card: appears only after results,
    download and receipts are already on screen. */
-.moseisley-cta {
+.pixacash-cta {
   margin-top: 1.5rem;
   padding: 1.25rem 1.4rem;
   border: 2px solid var(--text);
@@ -1179,7 +1178,7 @@ textarea {
   background: var(--surface-2);
   text-align: center;
 }
-.moseisley-cta-kicker {
+.pixacash-cta-kicker {
   margin: 0 0 0.1rem;
   font-size: 0.78rem;
   font-weight: 800;
@@ -1187,13 +1186,13 @@ textarea {
   text-transform: uppercase;
   color: var(--notfound);
 }
-.moseisley-cta h3 { margin: 0 0 0.35rem; font-family: var(--font-display); font-weight: 800; font-size: 1.2rem; }
-.moseisley-cta p { margin: 0 0 0.9rem; color: var(--muted); font-size: 0.9rem; }
-.moseisley-cta .btn { margin-top: 0; }
+.pixacash-cta h3 { margin: 0 0 0.35rem; font-family: var(--font-display); font-weight: 800; font-size: 1.2rem; }
+.pixacash-cta p { margin: 0 0 0.9rem; color: var(--muted); font-size: 0.9rem; }
+.pixacash-cta .btn { margin-top: 0; }
 
 footer { text-align: center; color: var(--muted); font-size: 0.85rem; margin-top: 2rem; }
 footer a { color: var(--accent); }
-/* Secondary ecosystem line: quieter than the Moseisley attribution
+/* Secondary ecosystem line: quieter than the credit line
    above it -- smaller, muted link, plain text, never a button/CTA. */
 .footer-ecosystem { font-size: 0.78rem; margin: 0.15rem 0 0; }
 .footer-ecosystem a { color: var(--muted); text-decoration: underline; }
@@ -1307,3 +1306,49 @@ label { display: block; margin: 1rem 0 0.4rem; color: var(--muted); font-size: 0
   .research-list { grid-template-columns: 1fr; }
   .writing-plus { align-self: center; }
 }
+
+/* Modal dialog (free-quota-used popup). Classes only: CSP is style-src 'self'. */
+body.modal-open { overflow: hidden; }
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  background: rgba(8, 18, 34, 0.72);
+  overflow-y: auto;
+}
+.modal {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 28rem;
+  max-height: calc(100vh - 2rem);
+  overflow-y: auto;
+  padding: 1.5rem;
+  background: var(--surface);
+  color: var(--text);
+  border: 2px solid var(--text);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-card);
+}
+.modal:focus { outline: none; }
+.modal-title { margin: 0 0 0.75rem; font-size: 1.3rem; line-height: 1.25; }
+.modal-body { margin: 0 0 1.25rem; line-height: 1.5; }
+.modal-actions { display: flex; flex-wrap: wrap; gap: 0.75rem; justify-content: flex-end; }
+.modal-actions .btn { margin-top: 0; text-align: center; }
+@media (max-width: 480px) {
+  .modal { padding: 1.1rem; }
+  .modal-actions { flex-direction: column-reverse; }
+  .modal-actions .btn { width: 100%; box-sizing: border-box; padding: 0.8rem 1rem; }
+}
+
+/* Recovery link box on the paid-batch success page. */
+.recover-box { margin: 1rem 0 1.25rem; padding: 1rem 1.1rem; background: var(--surface-2); border: 2px solid var(--text); border-radius: var(--radius-sm); }
+.recover-title { margin: 0 0 0.4rem; font-weight: 700; font-size: 1.05rem; }
+.recover-row { display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: stretch; }
+.recover-input { flex: 1 1 14rem; min-width: 0; box-sizing: border-box; padding: 0.5rem 0.7rem; font: 0.85rem ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--text); background: var(--surface); border: 2px solid var(--border); border-radius: var(--radius-sm); }
+.recover-row .btn { margin-top: 0; }
+
+.lot-status { font-weight: 700; color: var(--text); }

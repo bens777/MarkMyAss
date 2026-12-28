@@ -6,7 +6,7 @@
 
 # Hidden Unicode Remover
 
-### Strip invisible characters from copy-pasted text — free, in your browser or via CLI
+### Strip invisible characters from copy-pasted text — in your browser (1 free clean per day) or with the free open-source CLI
 
 Text copied out of a chat interface, a document, or a scraped web page
 can carry Unicode characters that render as nothing: zero-width spaces,

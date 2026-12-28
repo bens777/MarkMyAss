@@ -1,7 +1,7 @@
 # Deploying MarkMyAss to markmyass.com
 
 This is a step-by-step guide for deploying MarkMyAss (engine name:
-GhostMark) on your Moseisley VPS, written for someone who isn't a
+GhostMark) on your own VPS, written for someone who isn't a
 developer. It assumes your VPS already runs Caddy (if it runs something
 else, the general shape is the same but the exact reload command will
 differ).

@@ -37,8 +37,8 @@ APP_JS = (STATIC / "app.js").read_text(encoding="utf-8")
 STYLE_CSS = (STATIC / "style.css").read_text(encoding="utf-8")
 I18N_FR_SRC = (STATIC / "i18n-fr.js").read_text(encoding="utf-8")
 
-EN_TEXT = "Process 2–50 files — €1.99"
-FR_TEXT = "Traiter 2 à 50 fichiers — 1,99 €"
+EN_TEXT = "5 cleanings for 24 h — €1.99"
+FR_TEXT = "5 nettoyages pendant 24 h — 1,99 €"
 UPSELL_RE = re.compile(r'<a\s+id="tab-batch"[^>]*>(.*?)</a>', re.S)
 
 

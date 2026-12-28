@@ -6,8 +6,8 @@
 // The Stripe session id is the temporary proof of payment; it travels in a
 // request header (never a URL the server logs).
 //
-// The lot can be reopened with the same URL for 24 hours after the Stripe
-// payment (the server measures it from Stripe's own session time); results
+// The lot can be reopened with the same URL for GHOSTMARK_LOT_DAYS days (7 by
+// default) after the Stripe payment (the server measures it from Stripe's own session time); results
 // still on the server are listed again, otherwise files are simply selected
 // again. Past the window every lot call answers 410 and the page says so.
 //
@@ -28,6 +28,7 @@
   const MMA = window.MarkMyAss || {};
   const t = (en, fr) => (MMA.t ? MMA.t(en, fr) : en);
   const el = (id) => document.getElementById(id);
+  const params = new URLSearchParams(location.search);
   const isFr = MMA.locale === "fr-FR";
   const dict = MMA.dict || {};
   const API = {
@@ -43,7 +44,7 @@
   };
   const ALLOWED = /\.(pdf|png|jpe?g|webp)$/i;
 
-  let offer = { price_cents: 199, currency: "eur", min_files: 2, max_files: 50, max_upload_mb: 10, max_total_mb: 64, window_hours: 24, zip_hours: 1 };
+  let offer = { price_cents: 199, currency: "eur", min_files: 1, max_files: 5, credits: 5, max_upload_mb: 10, max_total_mb: 64, window_hours: 24, zip_hours: 1 };
   let sessionId = null;
   // key -> {name, status} for finished files; drives counts and the finalize button.
   const results = new Map();
@@ -94,11 +95,11 @@
 
   function fillOffer() {
     const set = (cls, value) => document.querySelectorAll(`.${cls}`).forEach((n) => { n.textContent = value; });
-    set("offer-range", `${offer.min_files} ${t("to", "à")} ${offer.max_files}`);
+    set("offer-credits", String(offer.credits || offer.max_files));
     set("offer-price", fmtPrice());
     set("offer-max-file", String(offer.max_upload_mb));
     set("offer-max-total", String(offer.max_total_mb));
-    set("offer-window", String(offer.window_hours));
+    set("offer-hours", String(offer.window_hours));
     set("offer-zip-hours", String(offer.zip_hours));
   }
 
@@ -167,14 +168,55 @@
         return;
       }
       sessionId = id;
+      // Ask the server to remember, in a signed cookie, that this browser has
+      // an active paid lot, so the free tool on the homepage is not limited.
+      // Best effort and silent: the server verifies the lot in its own DB.
+      fetch("api/free-quota/lot", { headers: sessionHeaders() }).catch(() => {});
       openLot(data);
+      showRecovery(id);
       return;
     }
   }
 
+  // --- recovery link -----------------------------------------------------------------
+  // /batch/recover?session_id=... re-issues the free-tool pass (gm_p) in any
+  // browser while the lot is paid and active. Shown on the success page.
+  function showRecovery(id) {
+    const url = new URL(`batch/recover?session_id=${encodeURIComponent(id)}`, document.baseURI).href;
+    const input = el("recover-link");
+    input.value = url;
+    input.addEventListener("focus", () => input.select());
+    el("btn-copy-recover").addEventListener("click", async () => {
+      let ok = false;
+      try {
+        await navigator.clipboard.writeText(url);
+        ok = true;
+      } catch {
+        input.select();
+        try { ok = document.execCommand("copy"); } catch { ok = false; }
+      }
+      el("recover-copied").textContent = ok
+        ? t("Link copied. Keep it somewhere safe.", "Lien copié. Conservez-le en lieu sûr.")
+        : t("Copy failed: select the link and copy it manually.", "Copie impossible : sélectionnez le lien et copiez-le manuellement.");
+    });
+    if (params.get("recovered") === "1") {
+      const ok = el("recover-ok");
+      ok.textContent = t("Access restored on this browser.", "Accès retrouvé sur ce navigateur.");
+      ok.classList.remove("hidden");
+    }
+  }
+
   // --- lot ------------------------------------------------------------------------
+  // "N cleanings left, valid until HH:MM" (server counts; the browser only shows them).
+  function setLotStatus(info) {
+    const node = el("lot-status");
+    if (!node || !info || !info.valid_until || info.cleanings_left === undefined) return;
+    node.textContent = MMA.lotStatusText(info.cleanings_left, info.valid_until, MMA.locale);
+  }
+
   function openLot(lot) {
     show("lot");
+    setLotStatus(lot);
     el("file-rows").innerHTML = "";
     results.clear();
     for (const r of lot.results || []) {
@@ -242,6 +284,7 @@
         showError(el("lot-error"), errText(resp, await safeJson(resp), t("Could not remove this file.", "Impossible de retirer ce fichier.")));
         return;
       }
+      setLotStatus(await safeJson(resp));
       results.delete(key);
       row.remove();
       updateCount();
@@ -260,8 +303,8 @@
     if (tooBig.length) return t(`Over ${offer.max_upload_mb} MB: ${names(tooBig)}`, `Plus de ${offer.max_upload_mb} Mo : ${names(tooBig)}`);
     if (results.size === 0 && list.length < offer.min_files) {
       return t(
-        `Select at least ${offer.min_files} files (or use the free single-file cleaner).`,
-        `Sélectionnez au moins ${offer.min_files} fichiers (ou utilisez le nettoyeur gratuit fichier par fichier).`
+        `Select at least ${offer.min_files} files (or use the single-file cleaner).`,
+        `Sélectionnez au moins ${offer.min_files} fichiers (ou utilisez le nettoyeur fichier par fichier).`
       );
     }
     if (results.size + list.length > offer.max_files) return t(`At most ${offer.max_files} files per lot.`, `Au maximum ${offer.max_files} fichiers par lot.`);
@@ -282,7 +325,7 @@
     const fail = (resp, data) => {
       setRow(row, "failed", { detail: errText(resp, data, "") });
       if (resp && resp.status === 410) {
-        // The 24 hours after payment ran out mid-lot: nothing more can be processed.
+        // The payment window ran out mid-lot: nothing more can be processed.
         showError(el("lot-error"), errText(resp, data, t("This payment has expired.", "Ce paiement a expiré.")));
         return "stop";
       }
@@ -293,6 +336,7 @@
       form.append("file", file);
       let { resp, data } = await step(API.files, { method: "POST", body: form });
       if (!resp.ok) return fail(resp, data);
+      setLotStatus(data);
       const key = data.key;
 
       setRow(row, "verifying");
@@ -398,9 +442,15 @@
   el("btn-finalize").addEventListener("click", finalize);
   el("btn-zip").addEventListener("click", downloadZip);
 
-  const params = new URLSearchParams(location.search);
   loadOffer().then(() => {
     if (params.get("session_id")) verify(params.get("session_id"));
-    else show("buy");
+    else {
+      show("buy");
+      if (params.get("recover") === "failed") {
+        showError(el("buy-error"), t(
+          "This recovery link is no longer valid: the payment is not confirmed, or the lot has expired or has no cleanings left.",
+          "Ce lien de récupération n'est plus valable : paiement non confirmé, ou lot expiré ou sans nettoyage restant."));
+      }
+    }
   });
 })();

@@ -1,10 +1,20 @@
-"""Paid batch processing: one Stripe payment = one lot of 2 to 50 files.
+"""Paid lot: one Stripe payment = N cleanings (default 5) valid for 24 hours.
 
 The free single-file tool is untouched by this module. What is sold here is
 only time saved: instead of cleaning files one at a time for free, a
-visitor pays once (Stripe Checkout, one-time payment) to clean a lot of
-2 to 50 images/PDFs through the very same cleaners, verifiers, Deep
-Reprocess and receipts, and downloads every result in one ZIP.
+visitor pays once (Stripe Checkout, one-time payment) for a lot of cleanings;
+images/PDFs can be cleaned here, in one go, through the very same cleaners,
+verifiers, Deep Reprocess and receipts, and every result downloaded in one ZIP.
+
+Credits (server side, in the commerce DB, per Stripe session): a payment buys
+``config.batch_max_files`` cleanings (default 5) usable for ``config.lot_hours``
+hours (default 24) from the Stripe payment. Each cleaning -- a file or a pasted
+text in the single-file tool, or a file in the batch page -- consumes exactly
+one credit; re-cleaning or reprocessing the same session, and a cleaning that
+fails, are free. The counter lives in ``batch_payments.credits_used`` plus one
+row per counted session in ``lot_cleans`` (a one-way hash tag, never a file
+name), never in a cookie. The ``gm_p`` cookie only carries the payment's row
+number; the server decides whether credits remain and the lot has not expired.
 
 Deliberately minimal (this is an MVP to test whether visitors pay):
 
@@ -12,8 +22,8 @@ Deliberately minimal (this is an MVP to test whether visitors pay):
   Session id (``cs_...``, returned to the browser by Stripe's own success
   redirect) is the proof of payment AND the way back to the lot: the same
   URL can be reopened at any time within the processing window.
-- Time window: the customer has 24 hours after the Stripe payment to
-  process and finalize the lot. The window starts at the ``created`` time
+- Time window: the customer has GHOSTMARK_LOT_HOURS hours (default 24) after
+  the Stripe payment to use the credits and finalize the lot. The window starts at the ``created`` time
   of the Stripe-verified Checkout Session (never at the first upload, the
   first visit, or any date sent by the browser). Past it, every lot route
   answers HTTP 410. Once the ZIP exists it stays downloadable for one hour
@@ -32,7 +42,7 @@ Deliberately minimal (this is an MVP to test whether visitors pay):
   e-mails, IPs or full Stripe objects never reach the database, and the
   session id never reaches the logs.
 - If the container restarts and the temporary files vanish before the ZIP,
-  the payment is not lost: within the 24 hours the customer simply selects
+  the payment is not lost: within the window the customer simply selects
   the files again and the lot restarts. A finalized lot is never reopened.
 
 Per-file pipeline (every step is an existing free-tool function, driven by
@@ -78,9 +88,10 @@ from dataclasses import asdict, dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
+from urllib.parse import quote
 
 from fastapi import APIRouter, FastAPI, File, HTTPException, Request, UploadFile
-from fastapi.responses import FileResponse, HTMLResponse
+from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse
 from pydantic import BaseModel
 from starlette.concurrency import run_in_threadpool
 
@@ -97,7 +108,7 @@ log = logging.getLogger("ghostmark.web.batch")
 
 IMAGE_EXTENSIONS = {".png", ".jpg", ".jpeg", ".webp"}
 BATCH_EXTENSIONS = IMAGE_EXTENSIONS | {".pdf"}  # images + PDF only; text/Word excluded
-BATCH_MIN_FILES = 2
+BATCH_MIN_FILES = 1
 BATCH_CURRENCY = "eur"
 # Total size of one lot's inputs. Outputs wait on the /tmp tmpfs (256 MB in
 # production, shared with the free tool) until the ZIP is built, and the ZIP
@@ -105,7 +116,11 @@ BATCH_CURRENCY = "eur"
 BATCH_MAX_TOTAL_MB = 64
 # How long a customer has, after the Stripe payment, to process and finalize
 # the lot -- measured from the Checkout Session's own `created` time.
-BATCH_WINDOW_HOURS = 24
+# The real value comes from WebConfig.lot_hours (GHOSTMARK_LOT_HOURS); these are
+# the defaults (24 hours), kept as module constants for reference and tests.
+DEFAULT_LOT_HOURS = 24
+DEFAULT_CREDITS = 5
+BATCH_WINDOW_HOURS = DEFAULT_LOT_HOURS
 BATCH_WINDOW_SECONDS = BATCH_WINDOW_HOURS * 60 * 60
 # How long the finished ZIP (and any intermediate result) stays on disk.
 RESULT_TTL_SECONDS = 60 * 60
@@ -137,8 +152,9 @@ class PaymentStore:
     """The single-table SQLite store. Every write is one transaction under a
     process lock (same pattern as ghostmark.web.stats)."""
 
-    def __init__(self, db_path: str) -> None:
+    def __init__(self, db_path: str, default_credits: int = DEFAULT_CREDITS) -> None:
         self._path = db_path
+        self._default_credits = default_credits
         self._lock = threading.Lock()
         self._init_db()
 
@@ -167,6 +183,24 @@ class PaymentStore:
             cols = {r["name"] for r in conn.execute("PRAGMA table_info(batch_payments)")}
             if "paid_at" not in cols:
                 conn.execute("ALTER TABLE batch_payments ADD COLUMN paid_at REAL")
+            # Credits (additive): how many cleanings this payment bought and how
+            # many were used. Old rows: a lot already finalized under the old
+            # one-ZIP offer is spent (0), any other gets the configured count.
+            if "credits_total" not in cols:
+                conn.execute("ALTER TABLE batch_payments ADD COLUMN credits_total INTEGER")
+            if "credits_used" not in cols:
+                conn.execute("ALTER TABLE batch_payments ADD COLUMN credits_used INTEGER NOT NULL DEFAULT 0")
+            conn.execute("UPDATE batch_payments SET credits_total = 0 WHERE credits_total IS NULL AND status = 'finalized'")
+            conn.execute("UPDATE batch_payments SET credits_total = ? WHERE credits_total IS NULL", (self._default_credits,))
+            # One row per tool session already counted against a lot, so
+            # re-cleaning the same session never costs a second credit. `tag` is
+            # a truncated one-way hash of the (random, short-lived) session id.
+            conn.execute(
+                "CREATE TABLE IF NOT EXISTS lot_cleans ("
+                "  payment_id INTEGER NOT NULL,"
+                "  tag TEXT NOT NULL,"
+                "  PRIMARY KEY (payment_id, tag))"
+            )
 
     def open_lot(self, stripe_session_id: str, paid_at: float, now: float | None = None) -> sqlite3.Row:
         """Register a Stripe-verified payment and return its row.
@@ -180,8 +214,9 @@ class PaymentStore:
         now = time.time() if now is None else now
         with self._lock, closing(self._connect()) as conn, conn:
             conn.execute(
-                "INSERT OR IGNORE INTO batch_payments (stripe_session_id, status, created_at, paid_at) VALUES (?, 'paid', ?, ?)",
-                (stripe_session_id, now, paid_at),
+                "INSERT OR IGNORE INTO batch_payments (stripe_session_id, status, created_at, paid_at, credits_total)"
+                " VALUES (?, 'paid', ?, ?, ?)",
+                (stripe_session_id, now, paid_at, self._default_credits),
             )
             conn.execute(
                 "UPDATE batch_payments SET paid_at = ? WHERE stripe_session_id = ? AND paid_at IS NULL",
@@ -192,6 +227,37 @@ class PaymentStore:
     def get(self, stripe_session_id: str) -> sqlite3.Row | None:
         with closing(self._connect()) as conn:
             return conn.execute("SELECT * FROM batch_payments WHERE stripe_session_id = ?", (stripe_session_id,)).fetchone()
+
+    def get_by_id(self, payment_id: int) -> sqlite3.Row | None:
+        with closing(self._connect()) as conn:
+            return conn.execute("SELECT * FROM batch_payments WHERE id = ?", (payment_id,)).fetchone()
+
+    def consume(self, payment_id: int, tag: str) -> str:
+        """Take one credit for ``tag`` (one counted session). Atomic and idempotent:
+        returns "ok" (credit taken), "already" (this tag was counted before, free)
+        or "exhausted" (nothing left; nothing changed)."""
+
+        with self._lock, closing(self._connect()) as conn, conn:
+            cur = conn.execute("INSERT OR IGNORE INTO lot_cleans (payment_id, tag) VALUES (?, ?)", (payment_id, tag))
+            if cur.rowcount == 0:
+                return "already"
+            cur = conn.execute(
+                "UPDATE batch_payments SET credits_used = credits_used + 1"
+                " WHERE id = ? AND credits_used < COALESCE(credits_total, 0)",
+                (payment_id,),
+            )
+            if cur.rowcount == 1:
+                return "ok"
+            conn.execute("DELETE FROM lot_cleans WHERE payment_id = ? AND tag = ?", (payment_id, tag))
+            return "exhausted"
+
+    def refund(self, payment_id: int, tag: str) -> None:
+        """Give back the credit of ``tag`` (the cleaning failed, or the file was removed)."""
+
+        with self._lock, closing(self._connect()) as conn, conn:
+            cur = conn.execute("DELETE FROM lot_cleans WHERE payment_id = ? AND tag = ?", (payment_id, tag))
+            if cur.rowcount == 1:
+                conn.execute("UPDATE batch_payments SET credits_used = MAX(0, credits_used - 1) WHERE id = ?", (payment_id,))
 
     def mark_processing(self, payment_id: int) -> None:
         with self._lock, closing(self._connect()) as conn, conn:
@@ -265,7 +331,7 @@ def session_fields(session: Any) -> dict[str, Any]:
         "currency": s.get("currency"),
         "metadata": dict(s.get("metadata") or {}),
         # Unix time the Checkout Session was created, from Stripe itself: the
-        # origin of the 24-hour processing window.
+        # origin of the processing window.
         "created": s.get("created"),
     }
 
@@ -379,6 +445,8 @@ class BatchFeature:
         self._run = run  # the app's BoundedRunner.run (timeout + concurrency cap)
         self._record_public_clean = record_public_clean
         self._now = clock  # server time only; the browser never supplies a date
+        self.window_hours = max(1, int(getattr(config, "lot_hours", DEFAULT_LOT_HOURS)))
+        self.window_seconds = self.window_hours * 60 * 60
         self._tmp = Path(tempfile.gettempdir())
         self._locks: dict[int, threading.Lock] = {}
         self._locks_guard = threading.Lock()
@@ -437,7 +505,7 @@ class BatchFeature:
             created = now
         return self.store.open_lot(session_id, paid_at=float(created), now=now)
 
-    # -- the 24-hour window --------------------------------------------------------------
+    # -- the payment window (GHOSTMARK_LOT_HOURS) and the credits --------------------------------------------------------------
 
     @staticmethod
     def paid_at(row: sqlite3.Row) -> float:
@@ -447,11 +515,76 @@ class BatchFeature:
         return float(row["paid_at"] if row["paid_at"] is not None else row["created_at"])
 
     def seconds_left(self, row: sqlite3.Row) -> float:
-        return self.paid_at(row) + BATCH_WINDOW_SECONDS - self._now()
+        return self.paid_at(row) + self.window_seconds - self._now()
+
+    # Credits ---------------------------------------------------------------------------
+
+    @staticmethod
+    def credits_total(row: sqlite3.Row) -> int:
+        return int(row["credits_total"] or 0)
+
+    def cleanings_left(self, row: sqlite3.Row) -> int:
+        return max(0, self.credits_total(row) - int(row["credits_used"] or 0))
+
+    def valid_until(self, row: sqlite3.Row) -> float:
+        return self.paid_at(row) + self.window_seconds
+
+    def lot_state(self, row: sqlite3.Row) -> str:
+        """"expired" (window over) > "exhausted" (no credit left) > "active"."""
+
+        if self.seconds_left(row) < 0:
+            return "expired"
+        return "active" if self.cleanings_left(row) > 0 else "exhausted"
+
+    def lot_info(self, row: sqlite3.Row) -> dict[str, Any]:
+        """What the browser may know about a lot: counts and the end time."""
+
+        return {
+            "state": self.lot_state(row),
+            "credits_total": self.credits_total(row),
+            "cleanings_left": self.cleanings_left(row),
+            "valid_until": int(self.valid_until(row)),
+            "window_hours": self.window_hours,
+        }
+
+    def lot_access(self, session_id: str) -> tuple[sqlite3.Row, float] | None:
+        """The lot of a Stripe session that is paid, already verified by Stripe
+        (hence in our DB), not expired and not exhausted -- as (row, end of the
+        window) -- else None. Local DB lookup only: Stripe is never called here.
+        A lot whose batch ZIP was already built still counts while credits remain."""
+
+        if not session_id.startswith("cs_") or len(session_id) > 128:
+            return None
+        row = self.store.get(session_id)
+        if row is None or self.lot_state(row) != "active":
+            return None
+        return row, self.valid_until(row)
+
+    def active_lot_expiry(self, session_id: str) -> float | None:
+        access = self.lot_access(session_id)
+        return access[1] if access else None
+
+    def lot_by_id(self, payment_id: int) -> sqlite3.Row | None:
+        return self.store.get_by_id(payment_id)
+
+    def _credit_view(self, payment_id: int) -> dict[str, Any]:
+        row = self.store.get_by_id(payment_id)
+        if row is None:
+            return {}
+        return {"cleanings_left": self.cleanings_left(row), "valid_until": int(self.valid_until(row))}
+
+    def release_file_credit(self, workdir: Path, key: str) -> None:
+        """Give back the credit reserved for a batch file that failed or was removed."""
+
+        try:
+            payment_id = int(workdir.name[len(WORKDIR_PREFIX):])
+        except ValueError:
+            return
+        self.store.refund(payment_id, f"b:{key}")
 
     def gate(self, row: sqlite3.Row, *, allow_finalized: bool) -> sqlite3.Row:
         """The two states in which a lot cannot be worked on: spent, or past
-        its 24 hours without a finalized ZIP (HTTP 410)."""
+        its window without a finalized ZIP (HTTP 410)."""
 
         if row["status"] == "finalized":
             if not allow_finalized:
@@ -459,7 +592,7 @@ class BatchFeature:
         elif self.seconds_left(row) < 0:
             raise _err(
                 410, "payment_expired",
-                f"This payment has expired. The lot had to be processed within {BATCH_WINDOW_HOURS} hours of payment.",
+                f"This payment has expired. The lot had to be used within {self.window_hours} hours of payment.",
             )
         return row
 
@@ -480,7 +613,10 @@ class BatchFeature:
             "min_files": BATCH_MIN_FILES,
             "max_files": self.config.batch_max_files,
             "max_upload_mb": self.config.max_upload_mb,
-            "window_hours": BATCH_WINDOW_HOURS,
+            "window_hours": self.window_hours,
+            "credits_total": self.credits_total(row),
+            "cleanings_left": self.cleanings_left(row),
+            "valid_until": int(self.valid_until(row)),
             "seconds_left": max(0, int(self.seconds_left(row))),
             # Results still on disk (none after a restart that wiped the temp
             # files: the customer then simply selects the files again).
@@ -561,6 +697,9 @@ class BatchFeature:
             raise _err(400, "mime_mismatch", "File content does not match its extension.")
 
         key = secrets.token_hex(8)
+        # One cleaning = one credit, taken before the work and given back if it fails.
+        if self.store.consume(payment_id, f"b:{key}") == "exhausted":
+            raise _err(409, "lot_exhausted", "No cleaning left in this lot.")
         original = workdir / f"{key}.orig{ext}"
         work = workdir / f"{key}.work{ext}"
         original.write_bytes(data)
@@ -568,14 +707,16 @@ class BatchFeature:
             await run_in_threadpool(self._run, clean_file, original, output_path=work)
         except (ServerBusyError, ProcessingTimeoutError) as exc:
             self._discard(workdir, key)
+            self.store.refund(payment_id, f"b:{key}")
             raise _err(503, "busy", str(exc)) from exc
         except Exception as exc:  # noqa: BLE001 - untrusted file content must never crash the server
             self._discard(workdir, key)
+            self.store.refund(payment_id, f"b:{key}")
             log.warning("batch lot id=%s: a file failed to clean (%s)", payment_id, exc.__class__.__name__)
             raise _err(400, "failed", "Could not clean this file. You can retry or replace it.") from exc
         FileState(key=key, name=safe_name, ext=ext, out_suffix=ext, stage="cleaned").dump(workdir)
         self.store.mark_processing(payment_id)
-        return {"key": key, "original_name": safe_name, "stage": "cleaned"}
+        return {"key": key, "original_name": safe_name, "stage": "cleaned", **self._credit_view(payment_id)}
 
     # -- step 2 (and 4): verification -----------------------------------------------------------
 
@@ -646,6 +787,7 @@ class BatchFeature:
     def _fail(self, workdir: Path, st: FileState, exc: Exception) -> None:
         log.warning("batch file failed at stage %s (%s)", st.stage, exc.__class__.__name__)
         self._discard(workdir, st.key)
+        self.release_file_credit(workdir, st.key)
 
     # -- step 3: Deep Reprocess, only when verification asked for it ------------------------------
 
@@ -698,7 +840,8 @@ class BatchFeature:
         with self._lock(int(row["id"])):
             self._load_state(workdir, key)
             self._discard(workdir, key)
-        return {"removed": key}
+            self.release_file_credit(workdir, key)  # replacing a file costs nothing extra
+        return {"removed": key, **self._credit_view(int(row["id"]))}
 
     # -- finalize + ZIP ----------------------------------------------------------------------
 
@@ -826,7 +969,7 @@ def install(
 
     db_path = config.commerce_db_path or str(Path(tempfile.gettempdir()) / "ghostmark-commerce.db")
     try:
-        store = PaymentStore(db_path)
+        store = PaymentStore(db_path, default_credits=config.batch_max_files)
     except Exception as exc:  # noqa: BLE001 - a broken commerce DB must never take the free tool down
         log.warning("commerce DB unavailable (%s); batch feature stays off", exc.__class__.__name__)
         return None
@@ -839,6 +982,39 @@ def install(
     def batch_page() -> HTMLResponse:
         return HTMLResponse(page_html)
 
+    @router.get("/batch/recover")
+    def recover(session_id: str = "") -> RedirectResponse:
+        """Recovery link shown on the success page ("keep this link").
+
+        Gives a paying customer back the ``gm_p`` pass in any browser (another
+        device, cookies cleared). The Stripe session id is the only credential:
+        the payment must be confirmed (our DB, which only ever holds
+        Stripe-verified payments; Stripe is asked once if the lot was never
+        opened here) and the lot must be active -- neither expired nor used up.
+        Otherwise nothing is set and the customer lands on /batch with a
+        ``recover=failed`` hint. Never sets anything but the signed pass.
+        """
+
+        base = config.base_path.rstrip("/")
+        sid = session_id.strip()
+        access = None
+        if sid.startswith("cs_") and len(sid) <= 128 and sid.isascii() and sid.replace("_", "").isalnum():
+            access = feature.lot_access(sid)
+            if access is None and feature.store.get(sid) is None:
+                try:
+                    feature.verify_payment(sid)  # asks Stripe: exists, paid, this offer
+                except HTTPException:
+                    return RedirectResponse(f"{base}/batch?recover=failed", status_code=303)
+                access = feature.lot_access(sid)
+        if access is None:
+            return RedirectResponse(f"{base}/batch?recover=failed", status_code=303)
+        row, expiry = access
+        resp = RedirectResponse(f"{base}/batch?session_id={quote(sid, safe='')}&recovered=1", status_code=303)
+        quota = getattr(app.state, "quota", None)
+        if quota is not None:
+            quota.grant_pass(resp, int(row["id"]), expiry)
+        return resp
+
     @router.get("/api/batch/offer")
     def offer() -> dict[str, Any]:
         return {
@@ -848,7 +1024,8 @@ def install(
             "max_files": config.batch_max_files,
             "max_upload_mb": config.max_upload_mb,
             "max_total_mb": BATCH_MAX_TOTAL_MB,
-            "window_hours": BATCH_WINDOW_HOURS,
+            "window_hours": feature.window_hours,
+            "credits": config.batch_max_files,
             "zip_hours": RESULT_TTL_SECONDS // 3600,
         }
 
@@ -873,7 +1050,7 @@ def install(
     def verify_session(body: SessionIn) -> dict[str, Any]:
         row = feature.verify_payment(body.session_id)
         # Spent -> 409 (the page then offers the ZIP while it lasts); past the
-        # 24 hours without a ZIP -> 410.
+        # the window without a ZIP -> 410.
         return feature.lot_payload(feature.gate(row, allow_finalized=False))
 
     @router.post("/api/batch/files")

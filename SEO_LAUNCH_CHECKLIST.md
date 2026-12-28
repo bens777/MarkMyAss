@@ -43,7 +43,7 @@ Pick whichever is easiest given how DNS/hosting is set up:
 
 - **DNS TXT record** (required for Domain properties, works for URL
   prefix too): Search Console gives you a TXT record value to add at
-  your DNS provider for `moseisley.sh`. This can take a few minutes to
+  your DNS provider for `markmyass.com`. This can take a few minutes to
   a few hours to propagate.
 - **HTML file upload**: Search Console gives you a file to upload to the
   site's root. Since MarkMyAss's static files are served from

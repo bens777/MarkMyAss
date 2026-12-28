@@ -4,14 +4,14 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Claude Watermark Remover &amp; AI Metadata Cleaner | MarkMyAss</title>
-  <meta name="description" content="Free open-source tool to inspect, remove and independently verify supported Claude and AI metadata, hidden Unicode and C2PA provenance signals." />
+  <meta name="description" content="Open-source tool to inspect, remove and independently verify supported Claude and AI metadata, hidden Unicode and C2PA provenance signals. 1 free clean per day." />
   <meta name="robots" content="index, follow" />
   <meta name="google-site-verification" content="2nA1Zihmp_aHsAEwsfUbKiavUHbpFi_t7UKImOZrLDQ" />
   <link rel="canonical" href="{{PUBLIC_URL}}" />
 
   <meta property="og:type" content="website" />
   <meta property="og:title" content="Claude Watermark Remover & AI Metadata Cleaner | MarkMyAss" />
-  <meta property="og:description" content="MarkMyAss shows exactly what it removed — and what it cannot verify. Free, open source, no account, independently verified." />
+  <meta property="og:description" content="MarkMyAss shows exactly what it removed — and what it cannot verify. Open source, no account, independently verified. 1 free clean per day, then €1.99 for 5 cleanings in 24 h." />
   <meta property="og:url" content="{{PUBLIC_URL}}" />
   <meta property="og:site_name" content="MarkMyAss" />
   <!-- Social crawlers (X/Facebook/LinkedIn) do NOT resolve relative image
@@ -28,7 +28,7 @@
   <meta property="og:image:alt" content="MarkMyAss — a pirate crew hunting ghosts on a ship, with the MarkMyAss skull logo" />
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:title" content="Claude Watermark Remover & AI Metadata Cleaner | MarkMyAss" />
-  <meta name="twitter:description" content="Inspect, clean and independently verify AI metadata and supported provenance signals. Free and open source." />
+  <meta name="twitter:description" content="Inspect, clean and independently verify AI metadata and supported provenance signals. Open source. 1 free clean per day." />
   <meta name="twitter:image" content="{{PUBLIC_URL}}/static/markmyass-social-v3.jpg" />
   <meta name="twitter:image:alt" content="MarkMyAss — a pirate crew hunting ghosts on a ship, with the MarkMyAss skull logo" />
 
@@ -48,7 +48,7 @@
   <a href="#main-content" class="skip-link" data-i18n="a11y.skip">Skip to main content</a>
   <main class="wrap" id="main-content">
     <p class="promo-top hosted-only hidden" data-i18n="promo.top">
-      An open-source project by <a href="https://moseisley.sh/?utm_source=markmyass&amp;utm_medium=top&amp;utm_campaign=acquisition" rel="noopener">Moseisley</a>
+      Open source · 1 free clean per day
     </p>
 
     <nav class="top-nav">
@@ -57,8 +57,7 @@
         MarkMyAss
       </a>
       <!-- Secondary navigation: inline on desktop (display: contents), a
-           compact dropdown behind the hamburger on mobile. The Moseisley
-           CTA and the theme toggle deliberately live OUTSIDE this group
+           compact dropdown behind the hamburger on mobile. The PixaCash CTA and the theme toggle deliberately live OUTSIDE this group
            so they stay visible at every width. -->
       <div id="nav-links" class="nav-links">
         <a href="#input-section" data-i18n="nav.cleaner">Cleaner</a>
@@ -74,7 +73,7 @@
         <span class="lang-sep" aria-hidden="true">|</span>
         <button type="button" class="lang-option" data-lang-set="en-US" lang="en">EN</button>
       </div>
-      <a class="nav-cta" href="https://moseisley.sh/?utm_source=markmyass&amp;utm_medium=navbar&amp;utm_campaign=acquisition" rel="noopener" aria-label="Get your AI crew" data-i18n-attr="aria-label:nav.crew.aria"><span class="nav-cta-full" data-i18n="nav.crew.full">Get your AI crew →</span><span class="nav-cta-short" aria-hidden="true" data-i18n="nav.crew.short">AI crew →</span></a>
+      <a class="nav-cta" href="https://pixacash.com" rel="noopener" aria-label="Try PixaCash" data-i18n-attr="aria-label:nav.pixacash.aria"><span class="nav-cta-full" data-i18n="nav.pixacash.full">Try PixaCash</span><span class="nav-cta-short" aria-hidden="true" data-i18n="nav.pixacash.short">PixaCash →</span></a>
       <button id="theme-toggle" class="theme-toggle" type="button" aria-label="Switch to light mode">
         <svg class="theme-icon-sun" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
           <circle cx="12" cy="12" r="4.5" />
@@ -128,7 +127,7 @@
         </div>
 
         <ul class="trust-bar">
-          <li data-i18n="hero.trust.free">Free</li>
+          <li data-i18n="hero.trust.free">1 free clean per day</li>
           <li data-i18n="hero.trust.oss">Open source</li>
           <li data-i18n="hero.trust.noaccount">No account</li>
           <li data-i18n="hero.trust.independent">Independent verification</li>
@@ -169,8 +168,8 @@
         <button id="tab-file" class="tab" type="button" data-i18n="tool.tab.file">Upload File</button>
         <!-- Paid batch upsell: a plain link to /batch, revealed by app.js only
              when /api/config reports batch_enabled=true (same .batch-only
-             switch as the nav link). The free single-file flow is unchanged. -->
-        <a id="tab-batch" href="batch" class="tab tab-upsell batch-only hidden" data-i18n="tool.tab.batch">Process 2–50 files — €1.99</a>
+             switch as the nav link). The single-file flow is unchanged. -->
+        <a id="tab-batch" href="batch" class="tab tab-upsell batch-only hidden" data-i18n="tool.tab.batch">5 cleanings for 24 h — €1.99</a>
       </div>
       <!-- Kept in lockstep with ghostmark.security.SUPPORTED_EXTENSIONS
            (and this file input's accept attribute below). -->
@@ -219,6 +218,7 @@
       <h2 class="stage-heading"><img src="static/art/ghost-mark.svg" alt="" width="26" height="26" class="stage-icon" /> <span data-i18n="tool.step2">STEP 2 — CLEANING</span></h2>
       <p class="section-flavor" data-i18n="tool.flavor.clean">Clear the deck — removing supported traces.</p>
       <div id="clean-table" class="signal-table"></div>
+      <p id="lot-left" class="hint hidden" role="status"></p>
       <div id="cleaned-text-wrap" class="hidden">
         <label for="cleaned-text-output" data-i18n="tool.cleanedtext">Cleaned text</label>
         <textarea id="cleaned-text-output" rows="8" readonly></textarea>
@@ -272,14 +272,14 @@
         Curious what MarkMyAss can and can't verify? <a href="lab">Explore the AI Watermark Lab →</a>
       </p>
 
-      <!-- Moseisley conversion card: revealed only AFTER the user has
+      <!-- Recommendation card (PixaCash): revealed only AFTER the user has
            their verified result + download + receipts (value first).
            Never gates any MarkMyAss functionality. -->
-      <div id="moseisley-cta" class="moseisley-cta hidden">
-        <p class="moseisley-cta-kicker" data-i18n="tool.moseisley.kicker">Your file is clean.</p>
-        <h3 data-i18n="tool.moseisley.h3">Want the whole crew?</h3>
-        <p data-i18n="tool.moseisley.p">MarkMyAss is one tool. Moseisley gives you your own team of AI agents and assistants.</p>
-        <a class="btn primary" href="https://moseisley.sh/?utm_source=markmyass&amp;utm_medium=product&amp;utm_campaign=clean_success" rel="noopener" data-i18n="tool.moseisley.btn">Start free on Moseisley →</a>
+      <div id="pixacash-cta" class="pixacash-cta hidden">
+        <p class="pixacash-cta-kicker" data-i18n="tool.pixacash.kicker">Your file is clean.</p>
+        <h3 data-i18n="tool.pixacash.h3">Selling items online? Try PixaCash</h3>
+        <p data-i18n="tool.pixacash.p">PixaCash estimates the resale value of an item from a single photo.</p>
+        <a class="btn primary" href="https://pixacash.com" rel="noopener" data-i18n="tool.pixacash.btn">Try PixaCash →</a>
       </div>
     </section>
 
@@ -499,18 +499,17 @@
     <section class="crew-section">
       <img src="static/art/page-lab.webp" alt="" width="300" height="167" class="crew-section-art" loading="lazy" />
       <div class="crew-section-copy">
-        <h2 data-i18n="crew.h2">From one tool to a whole crew</h2>
-        <p data-i18n="crew.p">MarkMyAss cleans the hidden traces in your AI content. <a href="https://moseisley.sh/?utm_source=markmyass&amp;utm_medium=homepage&amp;utm_campaign=acquisition" rel="noopener">Moseisley</a> gives you a personal crew of AI agents and assistants to help you work, research, plan and automate.</p>
-        <p class="crew-tagline" data-i18n="crew.tagline">MarkMyAss cleans your AI files. Moseisley gives you the whole crew.</p>
-        <a class="btn primary" href="https://moseisley.sh/?utm_source=markmyass&amp;utm_medium=homepage&amp;utm_campaign=acquisition" rel="noopener" data-i18n="crew.btn">Build your AI crew — free →</a>
+        <h2 data-i18n="crew.h2">Selling items online? Try PixaCash</h2>
+        <p data-i18n="crew.p">PixaCash estimates the resale value of an item from a single photo.</p>
+        <a class="btn primary" href="https://pixacash.com" rel="noopener" data-i18n="crew.btn">Try PixaCash →</a>
       </div>
     </section>
 
     <footer>
       <p data-i18n="footer.p1">MarkMyAss is open source (MIT), powered by the GhostMark engine. <a href="https://github.com/bens777/MarkMyAss" rel="noopener">Source on GitHub</a>.</p>
-      <p data-i18n="footer.p2">MarkMyAss is built by <a href="https://moseisley.sh/?utm_source=markmyass&amp;utm_medium=footer&amp;utm_campaign=acquisition" rel="noopener">Moseisley</a>.</p>
+      <p data-i18n="footer.p2">Open source · 1 free clean per day</p>
       <!-- Secondary ecosystem link only -- deliberately quieter than the
-           Moseisley attribution above (muted color, smaller text, no
+           credit line above (muted color, smaller text, no
            button/CTA treatment). MagicConnect appears NOWHERE else. -->
       <p class="footer-ecosystem" data-i18n="footer.ecosystem"><a href="https://magicconnect.ai/?utm_source=markmyass&amp;utm_medium=footer&amp;utm_campaign=ecosystem" rel="noopener">MagicConnect.ai</a> — AI customer conversations, automated.</p>
       <nav class="footer-sitemap" aria-label="More MarkMyAss pages" data-i18n-attr="aria-label:footer.sitemap.aria">

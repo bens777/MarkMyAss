@@ -38,7 +38,36 @@
     }
   }
 
+  // "14:32" for a time later today, "14:32 (tomorrow)" for the next day, else a
+  // short date + time, in the visitor's own time zone. Used for "valid until
+  // HH:MM" on the paid lot. Pure (clock and zone are injectable) for tests.
+  function formatUntil(expiresAtSeconds, locale, nowMs) {
+    var fr = locale === "fr-FR";
+    var tag = fr ? "fr-FR" : "en-GB"; // 24-hour clock in both
+    var d = new Date(expiresAtSeconds * 1000);
+    var now = new Date(nowMs === undefined ? Date.now() : nowMs);
+    var time = d.toLocaleTimeString(tag, { hour: "2-digit", minute: "2-digit", hour12: false });
+    var startOf = function (x) { return new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime(); };
+    var days = Math.round((startOf(d) - startOf(now)) / 86400000);
+    if (days <= 0) return time;
+    if (days === 1) return time + (fr ? " (demain)" : " (tomorrow)");
+    return d.toLocaleDateString(tag, { weekday: "short", day: "numeric", month: "short" }) + " " + time;
+  }
+
+  // "3 cleanings left, valid until 14:32" / "3 nettoyages restants, valables jusqu'à 14:32".
+  function lotStatusText(remaining, expiresAtSeconds, locale, nowMs) {
+    var n = Math.max(0, Number(remaining) || 0);
+    var until = formatUntil(expiresAtSeconds, locale, nowMs);
+    if (locale === "fr-FR") {
+      var s = n > 1 ? "s" : "";
+      return n + " nettoyage" + s + " restant" + s + ", valable" + s + " jusqu'à " + until;
+    }
+    return n + " cleaning" + (n === 1 ? "" : "s") + " left, valid until " + until;
+  }
+
   var api = {
+    formatUntil: formatUntil,
+    lotStatusText: lotStatusText,
     SUPPORTED: SUPPORTED,
     STORAGE_KEY: STORAGE_KEY,
     DEFAULT_LOCALE: DEFAULT_LOCALE,
@@ -88,6 +117,9 @@
   }
 
   if (typeof module !== "undefined" && module.exports) {
-    module.exports = { resolveLocale: resolveLocale, SUPPORTED: SUPPORTED, STORAGE_KEY: STORAGE_KEY };
+    module.exports = {
+      resolveLocale: resolveLocale, SUPPORTED: SUPPORTED, STORAGE_KEY: STORAGE_KEY,
+      formatUntil: formatUntil, lotStatusText: lotStatusText,
+    };
   }
 })();

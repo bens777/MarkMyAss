@@ -450,6 +450,17 @@ def ui(
     if not no_browser:
         Timer(1.0, lambda: webbrowser.open(url)).start()
 
+    # uvicorn's log_level only configures uvicorn's own loggers; give ghostmark's
+    # a handler so operational INFO lines (e.g. "free quota enabled") reach the logs.
+    import logging
+
+    gm_log = logging.getLogger("ghostmark")
+    if not gm_log.handlers:
+        handler = logging.StreamHandler()
+        handler.setFormatter(logging.Formatter("%(levelname)s %(name)s: %(message)s"))
+        gm_log.addHandler(handler)
+    gm_log.setLevel(logging.INFO)
+
     uvicorn.run(create_app(), host=host, port=port, log_level="warning")
 
 

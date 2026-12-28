@@ -29,7 +29,7 @@
       }
     });
 
-    // Attribute translations, e.g. data-i18n-attr="placeholder:tool.placeholder;aria-label:nav.crew.aria"
+    // Attribute translations, e.g. data-i18n-attr="placeholder:tool.placeholder;aria-label:nav.pixacash.aria"
     document.querySelectorAll("[data-i18n-attr]").forEach(function (node) {
       var spec = node.getAttribute("data-i18n-attr") || "";
       spec.split(";").forEach(function (pair) {

@@ -48,13 +48,6 @@ LEGAL_TITLE_FR = "Mentions légales et conditions générales de vente"
 LEGAL_TITLE_EN = "Legal notice and terms of sale"
 PRIVACY_TITLE_FR = "Politique de confidentialité"
 PRIVACY_TITLE_EN = "Privacy Policy"
-WITHDRAWAL_FR = "En commandant, le client demande l'exécution immédiate du service numérique et reconnaît perdre son droit de rétractation dès que le traitement du lot a commencé."
-WITHDRAWAL_EN = "By ordering, the customer requests immediate performance of the digital service and acknowledges that the right of withdrawal is lost once batch processing has begun."
-REFUND_FR = (
-    "En cas d'échec technique imputable à MarkMyAss empêchant la fourniture d'un résultat exploitable, le client peut "
-    "demander un remboursement en contactant le support. Aucun remboursement n'est dû après la fourniture réussie du "
-    "fichier ZIP ou lorsque le paiement expire sans utilisation par le client, sous réserve des droits légaux applicables."
-)
 FOOTER_FR = {"footer.legal": "Mentions légales &amp; CGV", "footer.privacy": "Confidentialité"}
 FOOTER_EN = {"legal": "Legal &amp; Terms", "privacy": "Privacy"}
 
@@ -156,35 +149,39 @@ def test_legal_notice_facts():
 def test_terms_of_sale_state_the_offer_exactly():
     fr = _fr_dict()
     en = _markers(LEGAL_HTML)
-    expected_fr = {
-        "legal.s2.i1": "MarkMyAss propose un outil gratuit de traitement individuel et une option payante de traitement par lot.",
-        "legal.s2.i2": "L'offre payante permet de traiter un seul lot de 2 à 50 images ou PDF.",
-        "legal.s2.i3": "Prix : 1,99 € TTC.",
-        "legal.s2.i4": "Paiement unique, sans compte et sans abonnement.",
-        "legal.s2.i5": "Paiement sécurisé traité par Stripe.",
-        "legal.s2.i6": "Limites : 10 Mo par fichier et 64 Mo par lot.",
-        "legal.s2.i7": "Après confirmation du paiement, le client dispose de 24 heures pour traiter et finaliser son lot.",
-        "legal.s2.i8": "Une fois créé, le fichier ZIP reste téléchargeable pendant 1 heure.",
-        "legal.s2.i9": "Un paiement correspond à un seul lot finalisé.",
-        "legal.s2.i10": "Les fichiers temporaires peuvent être supprimés avant la fin des 24 heures. Dans ce cas, le client peut les sélectionner à nouveau tant que son paiement reste valide.",
-        "legal.s2.i11": "MarkMyAss retire les métadonnées et les éléments techniques pris en charge.",
-        "legal.s2.i12": "MarkMyAss ne garantit pas la suppression des filigranes visibles ou des filigranes statistiques tels que SynthID.",
-        "legal.s2.i13": "Les résultats peuvent être signalés comme vérifiés, incomplets ou en échec selon les outils de vérification disponibles.",
-    }
-    for key, value in expected_fr.items():
-        assert fr[key] == value, key
-        assert en[key], key
-    assert "€1.99 including VAT" in en["legal.s2.i3"] and "2 to 50 images or PDFs" in en["legal.s2.i2"]
-    assert "10 MB per file and 64 MB per batch" in en["legal.s2.i6"] and "24 hours" in en["legal.s2.i7"] and "1 hour" in en["legal.s2.i8"]
-    # The withdrawal clause and the refund clause, word for word, in both languages.
-    assert _strip(en["legal.s2.withdrawal"]).endswith(WITHDRAWAL_EN)
-    assert _strip(fr["legal.s2.withdrawal"]).endswith(WITHDRAWAL_FR)
-    assert fr["legal.s3.p1"] == REFUND_FR
-    assert "technical failure attributable to MarkMyAss" in en["legal.s3.p1"] and "subject to applicable statutory rights" in en["legal.s3.p1"]
-    # Liability and governing law.
-    for key, needle in (("legal.s4.i1", "necessary rights"), ("legal.s4.i2", "cannot be detected"), ("legal.s4.i3", "illegal or unauthorised use"), ("legal.s4.i4", "French law"), ("legal.s5.i1", "French law"), ("legal.s5.i2", "applicable legal rules")):
-        assert needle in en[key], key
-    assert fr["legal.s5.i1"] == "Droit applicable : droit français." and "loi française" in fr["legal.s4.i4"]
+    # Eight articles at most, none of the old batch/ZIP wording.
+    articles = sorted(k for k in en if re.fullmatch(r"legal\.a\d+\.p", k))
+    assert 1 <= len(articles) <= 8
+    for key in list(en) + [k for k in fr if k.startswith("legal.")]:
+        text = _strip((en.get(key) or "") + fr.get(key, "")).lower()
+        assert not re.search(r"\bzip\b|lot de 50|50 files|50 fichiers|7 jours|7 days|batch|traitement du lot", text), key
+    for k in ("legal.s2.i1", "legal.s3.p1", "legal.s4.i1", "legal.s5.i1"):
+        assert k not in en and k not in LEGAL_HTML
+    # Purpose: open source (MIT), terms cover only the hosted service.
+    assert "MIT" in en["legal.a1.p"] and "markmyass.com" in en["legal.a1.p"]
+    assert "MIT" in fr["legal.a1.p"] and "open source" in fr["legal.a1.p"] and "markmyass.com" in fr["legal.a1.p"]
+    # Free use.
+    assert "1 free clean per day" in en["legal.a2.p"] and "without an account" in en["legal.a2.p"]
+    assert "1 nettoyage gratuit par jour" in fr["legal.a2.p"] and "sans compte" in fr["legal.a2.p"]
+    # Paid offer: price, Stripe, 5 cleanings, 24 hours, expiry, no subscription.
+    for needle in ("5 cleanings", "€1.99 including VAT", "Stripe", "24 hours", "expire", "No subscription", "no automatic renewal"):
+        assert needle in en["legal.a3.p"], needle
+    for needle in ("5 nettoyages", "1,99 € TTC", "Stripe", "24 heures", "expirent", "Pas d'abonnement", "pas de renouvellement automatique"):
+        assert needle in fr["legal.a3.p"], needle
+    # Access: cookie, recovery link, no account, link to the privacy page.
+    for key, words in (("en", ("cookie", "recovery link", "no account")), ("fr", ("cookie", "lien de récupération", "pas de compte"))):
+        text = (en if key == "en" else fr)["legal.a4.p"]
+        for w in words:
+            assert w in text, (key, w)
+    assert 'href="privacy"' in en["legal.a4.p"] and "href='privacy'" in fr["legal.a4.p"]
+    # Withdrawal and refund.
+    assert "right of withdrawal" in en["legal.a5.p"] and "refund" in en["legal.a5.p"] and "technical error" in en["legal.a5.p"] and "by email" in en["legal.a5.p"]
+    assert "droit de rétractation" in fr["legal.a5.p"] and "remboursement" in fr["legal.a5.p"] and "erreur technique" in fr["legal.a5.p"] and "par e-mail" in fr["legal.a5.p"]
+    # Liability.
+    assert "does not promise" in en["legal.a6.p"] and "third parties" in en["legal.a6.p"] and "responsible" in en["legal.a6.p"]
+    assert "ne garantit" in fr["legal.a6.p"] and "tiers" in fr["legal.a6.p"] and "responsable" in fr["legal.a6.p"]
+    # Governing law.
+    assert "French law" in en["legal.a7.p"] and fr["legal.a7.p"] == "Ces conditions sont régies par le droit français."
 
 
 def test_privacy_policy_describes_what_the_code_really_does():
@@ -195,9 +192,11 @@ def test_privacy_policy_describes_what_the_code_really_does():
     assert "one hour at most" in en["privacy.s2.i4"] and "advertising, profiling or training" in en["privacy.s2.i5"]
     assert "une durée maximale d'une heure" in fr["privacy.s2.i4"]
     # Batch data: exactly the commerce DB's columns, nothing else.
-    assert [en[f"privacy.s3.i{i}"] for i in range(1, 5)] == [
-        "the Stripe Checkout Session identifier;", "the status of the batch (paid, processing, finalized);",
-        "the payment date, as reported by Stripe;", "the technical creation and finalization timestamps.",
+    assert [en[f"privacy.s3.i{i}"] for i in range(1, 6)] == [
+        "the Stripe Checkout Session identifier;", "the status of the lot (paid, processing, finalized);",
+        "the payment date, as reported by Stripe;",
+        "the number of cleanings bought and used, and for each cleaning counted a short one-way hash of its temporary session (never a file name or content);",
+        "the technical creation and finalization timestamps.",
     ]
     assert "No file name, no uploaded content" in en["privacy.s3.p2"] and "Aucun nom de fichier, aucun contenu téléversé" in fr["privacy.s3.p2"]
     # Stripe: official policy link in both languages.
@@ -215,6 +214,14 @@ def test_privacy_policy_describes_what_the_code_really_does():
     # Cookies: none set by the site; local storage for theme + language only (what theme-init.js / i18n.js do).
     assert "sets no cookies" in en["privacy.s8.p1"] and "markmyass-theme" in en["privacy.s8.p1"] and "markmyass-language" in en["privacy.s8.p1"]
     assert "ne dépose aucun cookie" in fr["privacy.s8.p1"]
+    # The opt-in quota cookies: exactly gm_q and gm_p, functional, signed, 2 days at most, nothing identifying.
+    for lang, text in (("en", en["privacy.s8.pq"]), ("fr", fr["privacy.s8.pq"])):
+        assert "gm_q" in text and "gm_p" in text and "HttpOnly" in text and "SameSite=Lax" in text, lang
+        assert "2 day" in text or "2 jours" in text, lang
+        assert set(re.findall(r"\bgm_[a-z]+\b", text)) == {"gm_q", "gm_p"}, lang
+    assert "no IP address" in en["privacy.s8.pq"] and "off by default" in en["privacy.s8.pq"]
+    assert "aucune adresse IP" in fr["privacy.s8.pq"] and "désactivée par défaut" in fr["privacy.s8.pq"]
+    assert "advertising" in en["privacy.s8.pq"] and "publicité" in fr["privacy.s8.pq"]
     assert "cookie-banner" not in INDEX_HTML.lower() and "consent" not in INDEX_HTML.lower()
 
 
@@ -222,11 +229,26 @@ def test_site_really_sets_no_cookies_and_uses_only_the_two_storage_keys():
     """The privacy page's cookie statement must match the shipped JavaScript."""
 
     js = "".join(p.read_text(encoding="utf-8") for p in STATIC.glob("*.js"))
-    py = "".join(p.read_text(encoding="utf-8") for p in (ROOT / "src" / "ghostmark" / "web").glob("*.py"))
+    # quota.py is the one module allowed to set cookies: the OPT-IN daily free
+    # limit (GHOSTMARK_FREE_CLEANS_PER_DAY, off by default). Its tests live in
+    # test_free_quota.py; the privacy page must be updated before enabling it.
+    py = "".join(
+        p.read_text(encoding="utf-8")
+        for p in (ROOT / "src" / "ghostmark" / "web").glob("*.py")
+        if p.name != "quota.py"
+    )
     assert "document.cookie" not in js and "set_cookie" not in py and "Set-Cookie" not in py
     assert set(re.findall(r'localStorage\.(?:getItem|setItem)\(\s*"([^"]+)"', js)) == {"markmyass-theme"}
     assert 'STORAGE_KEY = "markmyass-language"' in js
     assert "sessionStorage" not in js
+    # The only cookies the code can set are the opt-in quota ones, and they match what the privacy page says.
+    quota_py = (ROOT / "src" / "ghostmark" / "web" / "quota.py").read_text(encoding="utf-8")
+    assert set(re.findall(r'_COOKIE = "([^"]+)"', quota_py)) == {"gm_q", "gm_p"}
+    assert "_QUOTA_COOKIE_MAX_AGE = 2 * 24 * 60 * 60" in quota_py
+    assert "httponly=True" in quota_py and 'samesite="lax"' in quota_py
+    assert quota_py.count("set_cookie(") == 1  # a single code path sets cookies
+    app_py = (ROOT / "src" / "ghostmark" / "web" / "app.py").read_text(encoding="utf-8")
+    assert "set_cookie" not in app_py and "Set-Cookie" not in app_py
 
 
 # --- 1b. static: full bilingual coverage and the footers -----------------------------------------
@@ -236,7 +258,7 @@ def test_site_really_sets_no_cookies_and_uses_only_the_two_storage_keys():
 def test_every_visible_text_is_marked_and_translated(html, prefix):
     fr = _fr_dict()
     markers = _markers(html)
-    assert len(markers) >= 40
+    assert len(markers) >= (25 if prefix == "legal." else 40)
     missing = sorted(k for k in markers if k not in fr)
     assert not missing, f"French missing for: {missing}"
     for key, en in markers.items():
@@ -252,7 +274,7 @@ def test_every_visible_text_is_marked_and_translated(html, prefix):
         assert sorted(map(host, hrefs_en)) == sorted(map(host, hrefs_fr)), key
     # Every text-bearing element in the article is marked (no untranslatable paragraph).
     article = html.split('<article class="article legal-page">')[1].split("</article>")[0]
-    for tag in re.findall(r"<(p|h1|h2|li)\b([^>]*)>", article):
+    for tag in re.findall(r"<(p|h1|h2|h3|li)\b([^>]*)>", article):
         assert 'data-i18n="' in tag[1], f"<{tag[0]}{tag[1]}> has no data-i18n marker"
     assert '<title data-i18n="' in html and 'data-i18n-attr="content:' in html
     # No French in the English source, no English left in the French.
@@ -381,8 +403,8 @@ def test_free_flow_and_batch_are_untouched(tmp_path, monkeypatch):
         assert c.post("/api/inspect/text", json={"text": "hello"}).status_code == 200
         # Batch: same offer, same page, same payment checks.
         assert c.get("/api/batch/offer").json() == {
-            "price_cents": 199, "currency": "eur", "min_files": 2, "max_files": 50, "max_upload_mb": 10, "max_total_mb": 64,
-            "window_hours": 24, "zip_hours": 1,
+            "price_cents": 199, "currency": "eur", "min_files": 1, "max_files": 5, "max_upload_mb": 10, "max_total_mb": 64,
+            "window_hours": 24, "credits": 5, "zip_hours": 1,
         }
         assert c.get("/batch").status_code == 200
         assert c.post("/api/batch/verify", json={"session_id": "cs_nope"}).status_code == 402
@@ -470,7 +492,7 @@ def test_browser_language_and_remembered_preference(server, browser, path, local
         body = page.locator("article").inner_text()
         assert SIREN in body and "66 Avenue des Champs-Élysées" in body and "75008 Paris" in body
         if path == "legal":
-            assert (WITHDRAWAL_FR if lang == "fr" else WITHDRAWAL_EN) in body
+            assert ("renoncez à votre droit de rétractation" if lang == "fr" else "give up your right of withdrawal") in body
         else:
             assert ("ne dépose aucun cookie" if lang == "fr" else "sets no cookies") in body
         # Footer links, translated, pointing at /legal and /privacy.

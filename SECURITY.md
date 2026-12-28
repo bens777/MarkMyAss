@@ -44,7 +44,7 @@ command remains `ghostmark`.)
 ### Hosted mode (public web deployment, e.g. markmyass.com)
 
 This IS a supported configuration as of 0.2.0, deployed per
-`DEPLOY_MOSEISLEY.md`, with additional protections specifically because
+`DEPLOY.md`, with additional protections specifically because
 it's reachable by the public internet:
 
 - MarkMyAss's own process is never bound to a public interface -- it

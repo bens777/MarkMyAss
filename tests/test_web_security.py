@@ -18,7 +18,7 @@ def _config(**overrides) -> WebConfig:
     base = dict(
         mode="hosted",
         base_path="/",
-        public_url="https://moseisley.sh/ghostmark",
+        public_url="https://markmyass.com/ghostmark",
         session_ttl_seconds=720,
         rate_limit_per_minute=5,
         max_concurrent_jobs=4,
