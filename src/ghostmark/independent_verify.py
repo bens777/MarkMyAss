@@ -61,7 +61,7 @@ C2PATOOL_NAME = "c2patool"
 SUBPROCESS_TIMEOUT_SECONDS = 15
 
 SUPPORTED_SUFFIXES = {".jpg", ".jpeg", ".png", ".webp", ".pdf"}
-C2PA_SUPPORTED_SUFFIXES = {".jpg", ".jpeg", ".png", ".pdf"}
+C2PA_SUPPORTED_SUFFIXES = {".jpg", ".jpeg", ".png", ".webp", ".pdf"}
 
 # c2patool's read-only output (or its error message) when no manifest is
 # present isn't guaranteed to be identical across versions, so this checks
@@ -106,7 +106,7 @@ def categorize_tag(key: str) -> MetadataOrigin:
         return MetadataOrigin.FILESYSTEM
     if g in _COMPUTED_GROUPS:
         return MetadataOrigin.COMPUTED
-    if g in _STRUCTURAL_GROUPS:
+    if g in _STRUCTURAL_GROUPS or (g == "ifd0" and t == "orientation"):
         return MetadataOrigin.STRUCTURAL
     if g == "pdf":
         return MetadataOrigin.STRUCTURAL if t in _PDF_STRUCTURAL_TAGS else MetadataOrigin.EMBEDDED_METADATA

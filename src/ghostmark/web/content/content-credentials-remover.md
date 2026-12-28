@@ -43,7 +43,7 @@ that cryptographic verification; see the limitations section below.
 
 Same underlying mechanism as [/c2pa-remover](c2pa-remover): MarkMyAss
 scans for the JUMBF container a Content Credentials manifest is packaged
-in and can strip that container from JPEG and PNG files.
+in and can strip that container from JPEG, PNG and WebP files.
 
 ```bash
 ghostmark inspect image.jpg --json     # reports c2pa: found/not_found
@@ -68,7 +68,7 @@ signatures in either direction.
 
 - Structural removal only — not a cryptographic operation, and not a
   claim about defeating every possible provenance mechanism.
-- JPEG and PNG only; PDF Content Credentials detection is heuristic
+- JPEG, PNG and WebP only; PDF Content Credentials detection is heuristic
   best-effort, removal isn't currently supported for PDF.
 - If you need to *read* what a Content Credentials manifest claims
   (rather than remove it), use
