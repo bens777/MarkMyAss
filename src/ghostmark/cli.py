@@ -420,6 +420,29 @@ def demo() -> None:
 
 
 @app.command()
+def survey(
+    db: Path | None = typer.Option(
+        None, "--db", envvar="GHOSTMARK_COMMERCE_DB", exists=True, dir_okay=False, help="Commerce database to read."
+    ),
+) -> None:
+    """Show the totals of the optional question asked after payment."""
+
+    from ghostmark.web.survey import ANSWERS, read_totals
+
+    if db is None:
+        typer.echo("Error: give the database with --db or GHOSTMARK_COMMERCE_DB.", err=True)
+        raise typer.Exit(1)
+    rows = read_totals(str(db))
+    for answer in ANSWERS:
+        typer.echo(f"{answer:<15}{sum(n for _, a, n in rows if a == answer):>6}")
+    typer.echo(f"{'total':<15}{sum(n for *_, n in rows):>6}")
+    if rows:
+        typer.echo("\nBy purchase page:")
+    for src, answer, n in rows:
+        typer.echo(f"  {src or 'unknown':<14}{answer:<15}{n:>6}")
+
+
+@app.command()
 def ui(
     port: int = typer.Option(8765, "--port", help="Local port to bind."),
     no_browser: bool = typer.Option(False, "--no-browser", help="Do not open a browser window."),

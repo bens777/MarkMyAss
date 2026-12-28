@@ -87,6 +87,18 @@
         <p class="hint" data-i18n="batch.lot.limits">Up to <span class="offer-credits">5</span> files · images and PDF only · up to <span class="offer-max-file">10</span> MB per file and <span class="offer-max-total">64</span> MB per lot.</p>
         <p class="error hidden" id="lot-error"></p>
 
+        <!-- Optional, one tap, never needed to use the lot (see batch.js) -->
+        <div class="recover-box hidden" id="survey" role="group" aria-labelledby="survey-label">
+          <p class="recover-title" id="survey-label"><span data-i18n="batch.survey.q">What is this image?</span> <span class="hint" data-i18n="batch.survey.optional">(optional)</span></p>
+          <div class="recover-row">
+            <button class="btn secondary" type="button" data-survey="edited_photo" data-i18n="batch.survey.edited">A real photo I edited</button>
+            <button class="btn secondary" type="button" data-survey="product_photo" data-i18n="batch.survey.product">A product photo for something I sell</button>
+            <button class="btn secondary" type="button" data-survey="ai_image" data-i18n="batch.survey.ai">An AI-generated image</button>
+            <button class="btn secondary" type="button" data-survey="other" data-i18n="batch.survey.other">Something else</button>
+          </div>
+        </div>
+        <p class="hint" id="survey-thanks" role="status"></p>
+
         <div id="file-rows" class="signal-table"></div>
         <p class="summary" id="lot-count"></p>
 

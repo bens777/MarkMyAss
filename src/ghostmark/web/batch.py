@@ -37,6 +37,8 @@ Deliberately minimal (this is an MVP to test whether visitors pay):
   two lots; finalizing is a guarded UPDATE, so only one ZIP can ever close
   the lot. Failed or incomplete files can be replaced or retried for free
   until the ZIP exists; afterwards the payment is spent.
+- An optional question after payment adds one to an anonymous daily total
+  (ghostmark.web.survey), never linked to the payment.
 - Nothing but the session id, a status and three timestamps (lot opened,
   Stripe payment date, finalized) is stored. File names, contents, hashes,
   e-mails, IPs or full Stripe objects never reach the database, and the
@@ -101,6 +103,7 @@ from ghostmark.receipt import build_receipt
 from ghostmark.reprocess import DEFAULT_PROFILE, reprocess_image_bytes
 from ghostmark.security import sanitize_filename, sniff_mime_matches_extension, suffix_of
 from ghostmark.verifier import verify_file
+from ghostmark.web import survey
 from ghostmark.web.concurrency import ProcessingTimeoutError, ServerBusyError
 from ghostmark.web.config import WebConfig
 
@@ -129,12 +132,25 @@ SESSION_HEADER = "x-batch-session"
 DEEP_CLEAN_PROFILE = DEFAULT_PROFILE  # the same default the free Deep Reprocess UI pre-selects
 DEEP_CLEAN_FAILED_WARNING = "Deep cleaning failed; the standard clean output was kept and is NOT independently verified"
 _CHECKOUT_METADATA = {"markmyass": "batch"}
+# Where a purchase started -> the page a customer who cancels goes back to.
+# Closed list: any other value is dropped, and never blocks the purchase.
+CHECKOUT_SOURCES = {
+    "batch": "/batch",
+    "instagram_fr": "/fr/photo-reelle-etiquetee-ia-instagram",
+    "instagram_en": "/real-photo-labeled-ai-instagram",
+    "shopify_fr": "/fr/photos-produit-shopify-etiquette-ia",
+    "shopify_en": "/shopify-product-photos-ai-label",
+}
 _UPLOAD_READ_CHUNK = 1024 * 1024
 
 # Routes that carry the verified Stripe session (never a bare anonymous
 # call) and legitimately burst above the anonymous per-IP budget while a lot
 # is processed -- excluded from the IP rate limiter.
 RATE_LIMIT_EXEMPT_PREFIXES = ("/api/batch/files", "/api/batch/finalize", "/api/batch/zip")
+
+
+def known_source(value: Any) -> str | None:
+    return value if isinstance(value, str) and value in CHECKOUT_SOURCES else None
 
 
 def _err(status: int, code: str, message: str) -> HTTPException:
@@ -201,6 +217,11 @@ class PaymentStore:
                 "  tag TEXT NOT NULL,"
                 "  PRIMARY KEY (payment_id, tag))"
             )
+            survey.create_table(conn)
+
+    def add_survey_answer(self, *, day: str, src: str, answer: str) -> None:
+        with self._lock, closing(self._connect()) as conn, conn:
+            survey.add_answer(conn, day=day, src=src, answer=answer)
 
     def open_lot(self, stripe_session_id: str, paid_at: float, now: float | None = None) -> sqlite3.Row:
         """Register a Stripe-verified payment and return its row.
@@ -291,7 +312,8 @@ class StripeGateway:
         stripe.api_key = self._secret_key
         return stripe
 
-    def create_checkout_session(self, *, success_url: str, cancel_url: str, locale: str) -> str:
+    def create_checkout_session(self, *, success_url: str, cancel_url: str, locale: str, src: str | None = None) -> str:
+        metadata = {**_CHECKOUT_METADATA, **({"src": src} if src else {})}
         session = self._client().checkout.Session.create(
             mode="payment",
             line_items=[{"price": self._price_id, "quantity": 1}],
@@ -299,7 +321,9 @@ class StripeGateway:
             cancel_url=cancel_url,
             # Stripe's hosted page follows the visitor's chosen UI language.
             locale="fr" if locale == "fr" else "en",
-            metadata=_CHECKOUT_METADATA,
+            metadata=metadata,
+            # Same labels on the payment itself, to see them in Stripe's payment list.
+            payment_intent_data={"metadata": metadata},
         )
         return session["url"]
 
@@ -430,10 +454,15 @@ class CheckoutIn(BaseModel):
     file_count: int | None = None
     total_bytes: int | None = None
     locale: str = "en"
+    src: Any = None  # see CHECKOUT_SOURCES; anything else is ignored
 
 
 class SessionIn(BaseModel):
     session_id: str
+
+
+class SurveyIn(BaseModel):
+    answer: str
 
 
 class BatchFeature:
@@ -450,6 +479,10 @@ class BatchFeature:
         self._tmp = Path(tempfile.gettempdir())
         self._locks: dict[int, threading.Lock] = {}
         self._locks_guard = threading.Lock()
+        # Memory only, never written next to the payment: where each lot was
+        # bought, and which lots already answered the optional question.
+        self._sources: dict[int, str] = {}
+        self._surveyed: set[int] = set()
 
     # -- helpers --------------------------------------------------------------------
 
@@ -503,7 +536,24 @@ class BatchFeature:
             # starts now (server time) -- never from anything the browser sent.
             log.warning("batch: Stripe session without a usable 'created' time; window starts now")
             created = now
-        return self.store.open_lot(session_id, paid_at=float(created), now=now)
+        row = self.store.open_lot(session_id, paid_at=float(created), now=now)
+        src = known_source((s.get("metadata") or {}).get("src"))
+        if src:
+            self._sources[int(row["id"])] = src
+        return row
+
+    def answer_survey(self, row: sqlite3.Row, answer: str) -> None:
+        """Count one answer per lot; a repeated one is ignored."""
+
+        if answer not in survey.ANSWERS:
+            raise _err(400, "bad_answer", "Unknown answer.")
+        payment_id = int(row["id"])
+        with self._lock(payment_id):
+            if payment_id in self._surveyed:
+                return
+            day = datetime.fromtimestamp(self._now(), UTC).date().isoformat()
+            self.store.add_survey_answer(day=day, src=self._sources.get(payment_id, ""), answer=answer)
+            self._surveyed.add(payment_id)
 
     # -- the payment window (GHOSTMARK_LOT_HOURS) and the credits --------------------------------------------------------------
 
@@ -622,6 +672,7 @@ class BatchFeature:
             # files: the customer then simply selects the files again).
             "results": [st.public() for st in self._results(workdir)],
             "zip_available": self._zip(row) is not None,
+            "ask_survey": int(row["id"]) not in self._surveyed,
         }
 
     def _zip(self, row: sqlite3.Row) -> Path | None:
@@ -1035,11 +1086,13 @@ def install(
             raise _err(400, "bad_count", f"A lot holds between {BATCH_MIN_FILES} and {config.batch_max_files} files.")
         if body.total_bytes is not None and body.total_bytes > BATCH_MAX_TOTAL_MB * 1024 * 1024:
             raise _err(400, "bad_total", f"A lot is limited to {BATCH_MAX_TOTAL_MB} MB in total.")
+        src = known_source(body.src)
         try:
             url = gateway.create_checkout_session(
                 success_url=f"{public_base}/batch?session_id={{CHECKOUT_SESSION_ID}}",
-                cancel_url=f"{public_base}/batch",
+                cancel_url=public_base + CHECKOUT_SOURCES[src or "batch"],
                 locale=body.locale,
+                src=src,
             )
         except Exception as exc:  # noqa: BLE001 - never leak Stripe internals
             log.warning("Stripe checkout creation failed: %s", exc.__class__.__name__)
@@ -1052,6 +1105,11 @@ def install(
         # Spent -> 409 (the page then offers the ZIP while it lasts); past the
         # the window without a ZIP -> 410.
         return feature.lot_payload(feature.gate(row, allow_finalized=False))
+
+    @router.post("/api/batch/survey")
+    def survey_answer(request: Request, body: SurveyIn) -> dict[str, bool]:
+        feature.answer_survey(feature._authenticate(request, allow_finalized=True), body.answer)
+        return {"ok": True}
 
     @router.post("/api/batch/files")
     async def upload(request: Request, file: UploadFile = File(...)) -> dict[str, Any]:

@@ -79,6 +79,12 @@ buy one:
   payment date, when the lot was opened, when it was finalized) -- no
   e-mail, no name, no IP address, and never any file name, content or
   hash. No account is created and nothing is e-mailed by MarkMyAss.
+- A fixed label naming the page where the purchase started (for example
+  `instagram_fr`) is attached to the payment in Stripe. It says nothing
+  about you.
+- After payment, an optional question asks what your image is. Only
+  anonymous totals are kept (answer, day, purchase page), never linked to a
+  payment, a file or a person.
 - One payment buys 5 cleanings (`GHOSTMARK_BATCH_MAX_FILES`), usable for 24
   hours from the Stripe payment (`GHOSTMARK_LOT_HOURS`). Each file or pasted
   text counts for one; cleaning or reprocessing the same session again, and a
