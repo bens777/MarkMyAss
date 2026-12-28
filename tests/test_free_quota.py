@@ -138,7 +138,7 @@ def test_first_file_clean_free_second_is_402_with_checkout_link(tmp):
 
 def test_pasted_text_clean_counts_in_both_directions(tmp):
     client, _ = _client(tmp)
-    assert _clean(client, _text_session(client, f"hidden\u200btext")).status_code == 200
+    assert _clean(client, _text_session(client, "hidden\u200btext")).status_code == 200
     assert _clean(client, _text_session(client)).status_code == 402  # text then text
     assert _clean(client, _inspect(client)).status_code == 402  # text then file
 
