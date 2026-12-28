@@ -57,7 +57,7 @@ Check the terms of your editing tool too: some, such as Canva, do not allow you 
 [Get 5 cleanings for €1.99](batch){.btn .primary data-checkout-src="instagram_en" data-checkout-locale="en"}
 
 [Terms of sale](legal)
-{: .hint }
+{: .checkout-terms }
 
 ## Frequently asked questions
 
