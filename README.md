@@ -362,20 +362,20 @@ file too large, demo failure), non-zero on usage errors.
 | PNG text chunks                |                                 Yes |                 Yes |               Yes |
 | PDF DocInfo metadata           |                                 Yes |                 Yes |               Yes |
 | ICC color profile              |                     Yes (preserved) |     N/A (preserved) |               Yes |
-| C2PA / JUMBF (JPEG, PNG, PDF)  | Partial (heuristic byte-marker scan) |             Partial |           Partial (c2patool checks manifest presence only -- not a cryptographic trust validator) |
+| C2PA / JUMBF (JPEG, PNG, WebP; PDF detection only) | Partial (heuristic byte-marker scan) |             Partial |           Partial (c2patool checks manifest presence only -- not a cryptographic trust validator) |
 | Claude statistical watermark   |                          Unverified |     Not implemented |    Not applicable |
 | Gemini statistical watermark   |                          Unverified |     Not implemented |    Not applicable |
 | GPT statistical watermark      |                          Unverified |     Not implemented |    Not applicable |
 | Visible image watermark        |                        Not implemented |     Not implemented |    Not applicable |
 | DOCX                            |                        Not implemented (roadmap) |            -- |               -- |
 | Independent cross-check (ExifTool, images/PDF) |                    N/A | N/A | Yes, if ExifTool installed -- otherwise reported as unknown, never faked |
-| Independent cross-check (c2patool, JPEG/PNG/PDF) |                    N/A | N/A | Yes, if c2patool installed -- otherwise reported as unknown, never faked |
+| Independent cross-check (c2patool, JPEG/PNG/WebP/PDF) |                    N/A | N/A | Yes, if c2patool installed -- otherwise reported as unknown, never faked |
 
 See [`/lab`](https://markmyass.com/lab) for the live, per-signal
 version of this table with "last tested" dates.
 
 "Partial" for C2PA means: MarkMyAss scans for the JUMBF container structure
-(JPEG APP11 segment, PNG `caBX` chunk) a C2PA manifest is embedded in, and
+(JPEG APP11 segment, PNG `caBX` chunk, WebP `C2PA` chunk) a C2PA manifest is embedded in, and
 can strip that container. It does **not** parse or cryptographically
 validate a C2PA manifest -- absence of the container is a strong signal,
 not formal proof, and removal is a structural strip, not an audited
@@ -564,7 +564,7 @@ for "metadata MarkMyAss failed to remove." See
 
 If [c2patool](https://github.com/contentauth/c2pa-rs) (the official C2PA
 CLI, Apache-2.0/MIT) is also installed, MarkMyAss runs it read-only
-against JPEG/PNG/PDF to check whether a C2PA manifest is present. This is
+against JPEG/PNG/WebP/PDF to check whether a C2PA manifest is present. This is
 explicitly *not* cryptographic trust/signature validation -- c2patool
 here only answers "is a manifest present," and a clean c2patool result is
 never treated as proof that a statistical text watermark was removed.

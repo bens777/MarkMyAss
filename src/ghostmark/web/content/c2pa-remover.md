@@ -68,7 +68,7 @@ c2patool image.jpg   # read-only manifest presence check
 - **Not cryptographic validation.** MarkMyAss does not verify signatures,
   trust chains, or manifest authenticity. It only detects/removes the
   container structure.
-- **JPEG and PNG only.** PDF C2PA detection is a heuristic best-effort;
+- **JPEG, PNG and WebP only.** PDF C2PA detection is a heuristic best-effort;
   removal isn't currently supported for PDF.
 - **Absence isn't proof of anything beyond absence.** A file reporting
   "no C2PA container found" tells you MarkMyAss's structural scan didn't

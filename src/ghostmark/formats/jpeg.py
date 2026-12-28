@@ -11,6 +11,8 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from ghostmark.formats import orientation
+
 SOI = 0xD8
 EOI = 0xD9
 SOS = 0xDA
@@ -142,6 +144,12 @@ def strip_metadata(data: bytes) -> tuple[bytes, dict[str, bool]]:
     for seg in segments:
         kind = seg.kind()
         if kind in found:
+            if kind == "exif":
+                upright = orientation.minimal(seg.payload)
+                found["exif"] = found["exif"] or upright != seg.payload
+                if upright is not None:
+                    kept.append(Segment(marker=APP1, payload=upright))
+                continue
             found[kind] = True
             continue
         kept.append(seg)

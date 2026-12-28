@@ -5,6 +5,8 @@ from __future__ import annotations
 import zlib
 from dataclasses import dataclass
 
+from ghostmark.formats import orientation
+
 PNG_SIGNATURE = b"\x89PNG\r\n\x1a\n"
 
 _METADATA_CHUNK_TYPES = {b"tEXt", b"zTXt", b"iTXt", b"tIME", b"eXIf"}
@@ -72,7 +74,10 @@ def strip_metadata(data: bytes) -> tuple[bytes, dict[str, bool]]:
             found["time"] = True
             continue
         if chunk.type == b"eXIf":
-            found["exif"] = True
+            upright = orientation.minimal(chunk.data)
+            found["exif"] = found["exif"] or upright != chunk.data
+            if upright is not None:
+                kept.append(Chunk(type=chunk.type, data=upright))
             continue
         kept.append(chunk)
     return rebuild(kept), found

@@ -4,6 +4,15 @@ All notable changes to MarkMyAss (engine name: GhostMark) are documented in this
 
 ## Unreleased
 
+### Fixed
+
+- **WebP: C2PA is now detected and removed.** The manifest lives in a `C2PA`
+  RIFF chunk that was previously ignored; c2patool verification now covers
+  WebP too.
+- **Phone photos stay upright after cleaning** (JPEG, PNG, WebP). When the
+  EXIF orientation is not the default, the EXIF block is replaced by a
+  minimal one holding only that tag -- no device, date, GPS or software.
+
 ### Added
 
 - **Optional daily limit on free cleanings**

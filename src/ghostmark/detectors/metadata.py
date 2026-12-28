@@ -15,7 +15,7 @@ from pathlib import Path
 
 import pikepdf
 
-from ghostmark.formats import jpeg, png, webp
+from ghostmark.formats import jpeg, orientation, png, webp
 from ghostmark.models import Category, Confidence, DetectionResult, Status
 from ghostmark.native import exif_tiff, iptc, pdf_info, png_text, xmp
 from ghostmark.native.signals import MetadataField, fields_to_details
@@ -83,6 +83,8 @@ def inspect_image_metadata(path: Path) -> list[DetectionResult]:
 
         for seg in segments:
             kind = seg.kind()
+            if kind == "exif" and orientation.is_minimal(seg.payload):
+                continue  # rendering-only tag kept so the photo stays upright
             kinds.append(kind)
             if kind == "exif":
                 f, errors["exif"] = _safe_fields(exif_tiff.parse_exif_fields, seg.payload)
@@ -117,7 +119,8 @@ def inspect_image_metadata(path: Path) -> list[DetectionResult]:
 
     if suffix == ".png":
         try:
-            chunks = png.parse_chunks(data)
+            chunks = [c for c in png.parse_chunks(data)
+                      if not (c.type == b"eXIf" and orientation.is_minimal(c.data))]
         except png.NotAPngError as exc:
             return [_result("exif", "EXIF metadata", False, {"error": str(exc)})]
 
@@ -165,7 +168,8 @@ def inspect_image_metadata(path: Path) -> list[DetectionResult]:
 
     if suffix == ".webp":
         try:
-            found = webp.parse_chunks(data)
+            found = [c for c in webp.parse_chunks(data)
+                     if not (c.fourcc == b"EXIF" and orientation.is_minimal(c.data))]
         except webp.NotAWebpError as exc:
             return [_result("exif", "EXIF metadata", False, {"error": str(exc)})]
 
