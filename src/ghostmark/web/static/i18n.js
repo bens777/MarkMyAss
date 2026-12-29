@@ -78,15 +78,20 @@
     t: function (en, fr) {
       return this.locale === "fr-FR" && typeof fr === "string" ? fr : en;
     },
-    // Persist a manual choice and reload so every surface (static DOM +
-    // runtime strings) renders in the chosen locale with no partial state.
-    setLocale: function (loc) {
+    // Remember a language for the pages that serve both (/batch, /legal, /privacy).
+    saveLocale: function (loc) {
       if (SUPPORTED.indexOf(loc) === -1) return;
       try {
         localStorage.setItem(STORAGE_KEY, loc);
       } catch (e) {
-        /* storage blocked: fall through and still apply for this view */
+        /* storage blocked: those pages fall back to the browser language */
       }
+    },
+    // Persist a manual choice and reload so every surface (static DOM +
+    // runtime strings) renders in the chosen locale with no partial state.
+    setLocale: function (loc) {
+      if (SUPPORTED.indexOf(loc) === -1) return;
+      this.saveLocale(loc);
       if (typeof location !== "undefined") location.reload();
     },
   };
@@ -94,14 +99,22 @@
   // Browser-only bootstrap. Guarded so `require()` in Node (tests) only gets
   // the pure resolver above and never touches document/localStorage.
   if (typeof document !== "undefined") {
-    var locale = resolveLocale(
+    var root = document.documentElement;
+    // "/" and "/fr" are two addresses with their own language, already in the
+    // HTML: nothing to detect, translate or redirect there.
+    var fixed = root.getAttribute("data-locale");
+    var locale = fixed || resolveLocale(
       typeof navigator !== "undefined" ? navigator.language : "",
       readSaved()
     );
     api.locale = locale;
-    var root = document.documentElement;
-    root.setAttribute("lang", locale);
-    if (locale === "fr-FR") {
+    if (fixed) {
+      // Reading /fr is enough for /batch (payment), /legal and /privacy to follow in French.
+      if (fixed === "fr-FR") api.saveLocale(fixed);
+    } else {
+      root.setAttribute("lang", locale);
+    }
+    if (!fixed && locale === "fr-FR") {
       // Hold the body hidden (see style.css) until i18n-apply.js swaps the
       // English source DOM to French, so there is no mixed-language flash.
       root.setAttribute("data-i18n-pending", "");

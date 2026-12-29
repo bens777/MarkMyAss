@@ -34,16 +34,16 @@ def site():
     thread.join(timeout=10)
 
 
-@pytest.mark.parametrize("locale", ["fr-FR", "en-US"])
-def test_homepage_never_overflows(site, locale):
+@pytest.mark.parametrize("path", ["/fr", "/"])
+def test_homepage_never_overflows(site, path):
     sync_api = pytest.importorskip("playwright.sync_api")
     with sync_api.sync_playwright() as p:
         try:
             browser = p.chromium.launch()  # isolated, project-owned
         except sync_api.Error as exc:
             pytest.skip(f"Playwright Chromium unavailable: {exc}")
-        page = browser.new_page(locale=locale)
-        page.goto(site)
+        page = browser.new_page()
+        page.goto(site + path)
         for width in (320, 360, 375, 390, 414, 430, 440, 480, 520, 521, 600, 768, 861, 1280):
             page.set_viewport_size({"width": width, "height": 800})
             assert page.evaluate("document.documentElement.scrollWidth - innerWidth") <= 0, width

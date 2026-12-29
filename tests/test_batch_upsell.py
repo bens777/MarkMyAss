@@ -217,13 +217,14 @@ def test_browser_hides_the_upsell_when_batch_is_disabled(tmp_path, browser):
 
 @_needs_browser
 @pytest.mark.parametrize(
-    ("locale", "saved", "expected"),
-    [("fr-FR", None, FR_TEXT), ("en-US", None, EN_TEXT), ("de-DE", None, EN_TEXT), ("en-US", "fr-FR", FR_TEXT), ("fr-FR", "en-US", EN_TEXT)],
+    # The address decides the language, never the browser or a saved choice.
+    ("path", "locale", "saved", "expected"),
+    [("fr", "fr-FR", None, FR_TEXT), ("fr", "en-US", "en-US", FR_TEXT), ("", "en-US", None, EN_TEXT), ("", "fr-FR", "fr-FR", EN_TEXT)],
 )
-def test_browser_shows_the_translated_upsell_when_batch_is_enabled(tmp_path, monkeypatch, browser, locale, saved, expected):
+def test_browser_shows_the_translated_upsell_when_batch_is_enabled(tmp_path, monkeypatch, browser, path, locale, saved, expected):
     monkeypatch.setattr("ghostmark.web.batch.tempfile.gettempdir", lambda: str(tmp_path))
     with _Server(_config(tmp_path, enabled=True), gateway=_Gateway()) as srv:
-        ctx, page = _open(browser, srv.url, locale=locale, saved=saved)
+        ctx, page = _open(browser, srv.url + path, locale=locale, saved=saved)
         try:
             upsell = page.locator("#tab-batch")
             upsell.wait_for(state="visible")
@@ -242,7 +243,7 @@ def test_browser_shows_the_translated_upsell_when_batch_is_enabled(tmp_path, mon
 def test_browser_layout_desktop_row_and_mobile_wrap(tmp_path, monkeypatch, browser, width, same_row):
     monkeypatch.setattr("ghostmark.web.batch.tempfile.gettempdir", lambda: str(tmp_path))
     with _Server(_config(tmp_path, enabled=True), gateway=_Gateway()) as srv:
-        ctx, page = _open(browser, srv.url, locale="fr-FR", width=width)
+        ctx, page = _open(browser, srv.url + "fr", locale="fr-FR", width=width)
         try:
             upsell = page.locator("#tab-batch")
             upsell.wait_for(state="visible")

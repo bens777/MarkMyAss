@@ -46,7 +46,7 @@ def client():
 LANDING_PAGE_PATHS = [
     p
     for p in INDEXABLE_PAGES
-    if p not in ("/", "/lab", "/benchmarks", "/run-ai-locally")
+    if p not in ("/", "/fr", "/lab", "/benchmarks", "/run-ai-locally")
 ]
 
 
@@ -327,7 +327,7 @@ def test_landing_pages_have_breadcrumb_jsonld(client, path):
     assert breadcrumb is not None, f"{path} missing BreadcrumbList structured data"
     items = breadcrumb["itemListElement"]
     assert items[0]["name"] == ("Accueil" if path.startswith("/fr/") else "Home")
-    assert items[0]["item"] == PUBLIC_URL
+    assert items[0]["item"] == PUBLIC_URL + ("/fr" if path.startswith("/fr/") else "")
     assert items[-1]["item"] == PUBLIC_URL + path
 
 

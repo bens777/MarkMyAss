@@ -66,7 +66,7 @@ from ghostmark.security import (
     suffix_of,
 )
 from ghostmark.verifier import verify_file, verify_text
-from ghostmark.web import batch, lab_data
+from ghostmark.web import batch, french_home, lab_data
 from ghostmark.web.benchmarks import run_benchmarks, to_markdown_table, to_summary_markdown
 from ghostmark.web.concurrency import BoundedRunner, ProcessingTimeoutError, ServerBusyError
 from ghostmark.web.config import WebConfig, load_config
@@ -246,6 +246,7 @@ SEO_PAGE_META: dict[str, PageMeta] = {
 # per-visitor, ephemeral, and already blanket-disallowed in robots.txt.
 INDEXABLE_PAGES: tuple[str, ...] = (
     "/",
+    french_home.PATH,
     SKILL_PAGE_META.path,
     *(meta.path for meta in SEO_PAGE_META.values()),
     *(meta.path for meta in LAB_PAGE_META.values()),
@@ -481,27 +482,37 @@ def create_app(config: WebConfig | None = None, *, batch_gateway: Any = None) ->
     if STATIC_DIR.exists():
         app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
 
-    _index_jsonld = "\n  ".join(
-        jsonld_script_tag(block)
-        for block in (
-            software_application_jsonld(
-                config.public_url,
-                free_per_day=config.free_cleans_per_day if (config.quota_secret and config.batch_enabled) else 0,
-                batch_price_cents=config.batch_price_cents,
-                batch_max_files=config.batch_max_files,
-            ),
-            website_jsonld(config.public_url),
+    def _render_home(template: str, lang: str) -> str:
+        jsonld = "\n  ".join(
+            jsonld_script_tag(block)
+            for block in (
+                software_application_jsonld(
+                    config.public_url,
+                    free_per_day=config.free_cleans_per_day if (config.quota_secret and config.batch_enabled) else 0,
+                    batch_price_cents=config.batch_price_cents,
+                    batch_max_files=config.batch_max_files,
+                    lang=lang,
+                ),
+                website_jsonld(config.public_url),
+            )
         )
+        return _inject_base_href(
+            inject_context(template, {"PUBLIC_URL": config.public_url, "JSONLD": jsonld}), config.base_path
+        )
+
+    _index_source = (STATIC_DIR / "index.html").read_text(encoding="utf-8")
+    _index_html = _render_home(_index_source, "en")
+    _index_fr_html = _render_home(
+        french_home.french_home_template(_index_source, (STATIC_DIR / "i18n-fr.js").read_text(encoding="utf-8")), "fr"
     )
-    _index_html = inject_context(
-        (STATIC_DIR / "index.html").read_text(encoding="utf-8"),
-        {"PUBLIC_URL": config.public_url, "JSONLD": _index_jsonld},
-    )
-    _index_html = _inject_base_href(_index_html, config.base_path)
 
     @app.get("/", response_class=HTMLResponse)
     def index() -> HTMLResponse:
         return HTMLResponse(_index_html)
+
+    @app.get(french_home.PATH, response_class=HTMLResponse)
+    def index_fr() -> HTMLResponse:
+        return HTMLResponse(_index_fr_html)
 
     # Legal notice + terms of sale and privacy policy: plain static pages
     # (same i18n system as the homepage), always served, linked from every
@@ -683,14 +694,15 @@ def create_app(config: WebConfig | None = None, *, batch_gateway: Any = None) ->
     def robots_txt() -> PlainTextResponse:
         return PlainTextResponse(_robots_txt, media_type="text/plain")
 
-    _landing_paths = {meta.path for meta in LANDING_PAGE_META.values()}
+    _sitemap_dates = {meta.path: LANDING_LASTMOD for meta in LANDING_PAGE_META.values()}
+    _sitemap_dates[french_home.PATH] = french_home.LASTMOD
     _sitemap_urls = "\n".join(
         # Matches each page's actual <link rel="canonical"> exactly (the
         # homepage's canonical has no trailing slash) -- a sitemap URL that
         # disagreed with its own page's canonical would be a self-inflicted
         # consolidation signal conflict.
         f"  <url><loc>{config.public_url.rstrip('/') if path == '/' else config.public_url.rstrip('/') + path}"
-        f"</loc><lastmod>{LANDING_LASTMOD if path in _landing_paths else lab_data.LAST_REVIEWED}</lastmod></url>"
+        f"</loc><lastmod>{_sitemap_dates.get(path, lab_data.LAST_REVIEWED)}</lastmod></url>"
         for path in INDEXABLE_PAGES
     )
     _sitemap_xml = (
@@ -786,6 +798,7 @@ Pasted text, plus these file types: .txt, .md, .json, .csv, .pdf, .png,
 ## Important pages
 
 - {_llms_base}/ -- main cleaner (inspect, clean, verify, download)
+- {_llms_base}/fr -- same cleaner, in French
 - {_llms_base}/claude-watermark-remover
 - {_llms_base}/claude-watermark-detector
 - {_llms_base}/ai-watermark-remover

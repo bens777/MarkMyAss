@@ -1,18 +1,24 @@
 <!doctype html>
-<html lang="en-US">
+<html lang="en-US" data-locale="en-US">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Claude Watermark Remover &amp; AI Metadata Cleaner | MarkMyAss</title>
-  <meta name="description" content="Open-source tool to inspect, remove and independently verify supported Claude and AI metadata, hidden Unicode and C2PA provenance signals. 1 free clean per day." />
+  <meta name="description" content="Open-source tool to inspect, remove and independently verify supported Claude and AI metadata, hidden Unicode and C2PA provenance signals. 1 free clean per day." data-i18n-attr="content:meta.description" />
   <meta name="robots" content="index, follow" />
   <meta name="google-site-verification" content="2nA1Zihmp_aHsAEwsfUbKiavUHbpFi_t7UKImOZrLDQ" />
   <link rel="canonical" href="{{PUBLIC_URL}}" />
+  <!-- /fr is this page in French: see ghostmark.web.french_home. -->
+  <link rel="alternate" hreflang="fr" href="{{PUBLIC_URL}}/fr" />
+  <link rel="alternate" hreflang="en" href="{{PUBLIC_URL}}" />
+  <link rel="alternate" hreflang="x-default" href="{{PUBLIC_URL}}" />
 
   <meta property="og:type" content="website" />
-  <meta property="og:title" content="Claude Watermark Remover & AI Metadata Cleaner | MarkMyAss" />
-  <meta property="og:description" content="MarkMyAss shows exactly what it removed — and what it cannot verify. Open source, no account, independently verified. 1 free clean per day, then €1.99 for 5 cleanings in 24 h." />
+  <meta property="og:title" content="Claude Watermark Remover & AI Metadata Cleaner | MarkMyAss" data-i18n-attr="content:meta.title" />
+  <meta property="og:description" content="MarkMyAss shows exactly what it removed — and what it cannot verify. Open source, no account, independently verified. 1 free clean per day, then €1.99 for 5 cleanings in 24 h." data-i18n-attr="content:meta.description" />
   <meta property="og:url" content="{{PUBLIC_URL}}" />
+  <meta property="og:locale" content="en_US" />
+  <meta property="og:locale:alternate" content="fr_FR" />
   <meta property="og:site_name" content="MarkMyAss" />
   <!-- Social crawlers (X/Facebook/LinkedIn) do NOT resolve relative image
        URLs, so og:image and twitter:image are absolute via the same
@@ -25,12 +31,12 @@
   <meta property="og:image:type" content="image/jpeg" />
   <meta property="og:image:width" content="1200" />
   <meta property="og:image:height" content="630" />
-  <meta property="og:image:alt" content="MarkMyAss — a pirate crew hunting ghosts on a ship, with the MarkMyAss skull logo" />
+  <meta property="og:image:alt" content="MarkMyAss — a pirate crew hunting ghosts on a ship, with the MarkMyAss skull logo" data-i18n-attr="content:meta.image.alt" />
   <meta name="twitter:card" content="summary_large_image" />
-  <meta name="twitter:title" content="Claude Watermark Remover & AI Metadata Cleaner | MarkMyAss" />
-  <meta name="twitter:description" content="Inspect, clean and independently verify AI metadata and supported provenance signals. Open source. 1 free clean per day." />
+  <meta name="twitter:title" content="Claude Watermark Remover & AI Metadata Cleaner | MarkMyAss" data-i18n-attr="content:meta.title" />
+  <meta name="twitter:description" content="Inspect, clean and independently verify AI metadata and supported provenance signals. Open source. 1 free clean per day." data-i18n-attr="content:meta.description" />
   <meta name="twitter:image" content="{{PUBLIC_URL}}/static/markmyass-social-v3.jpg" />
-  <meta name="twitter:image:alt" content="MarkMyAss — a pirate crew hunting ghosts on a ship, with the MarkMyAss skull logo" />
+  <meta name="twitter:image:alt" content="MarkMyAss — a pirate crew hunting ghosts on a ship, with the MarkMyAss skull logo" data-i18n-attr="content:meta.image.alt" />
 
   <link rel="icon" href="static/favicon.ico" sizes="48x48" />
   <link rel="icon" type="image/png" href="static/art/markmyass-logo-64.png" sizes="64x64" />
@@ -52,7 +58,7 @@
     </p>
 
     <nav class="top-nav">
-      <a href="." class="brand-link">
+      <a href="." class="brand-link" data-i18n-attr="href:nav.home.href">
         <img class="brand-mark" src="static/art/markmyass-logo-64.png" alt="" width="22" height="22" />
         MarkMyAss
       </a>
@@ -71,12 +77,12 @@
         <a href="https://github.com/bens777/MarkMyAss" rel="noopener">GitHub</a>
       </div>
       <div class="lang-switch" role="group" aria-label="Language" data-i18n-attr="aria-label:lang.switch.aria">
-        <button type="button" class="lang-option" data-lang-set="fr-FR" lang="fr">FR</button>
+        <a class="lang-option" href="fr" lang="fr" hreflang="fr" data-lang-link="fr-FR">FR</a>
         <span class="lang-sep" aria-hidden="true">|</span>
-        <button type="button" class="lang-option" data-lang-set="en-US" lang="en">EN</button>
+        <a class="lang-option active" aria-current="page" href="." lang="en" hreflang="en" data-lang-link="en-US">EN</a>
       </div>
       <a class="nav-cta" href="https://pixacash.com" rel="noopener" aria-label="Try PixaCash" data-i18n-attr="aria-label:nav.pixacash.aria"><span class="nav-cta-full" data-i18n="nav.pixacash.full">Try PixaCash</span><span class="nav-cta-short" aria-hidden="true" data-i18n="nav.pixacash.short">PixaCash →</span></a>
-      <button id="theme-toggle" class="theme-toggle" type="button" aria-label="Switch to light mode">
+      <button id="theme-toggle" class="theme-toggle" type="button" aria-label="Switch to light mode" data-i18n-attr="aria-label:theme.toggle.aria">
         <svg class="theme-icon-sun" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
           <circle cx="12" cy="12" r="4.5" />
           <path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.6 4.6l1.8 1.8M17.6 17.6l1.8 1.8M19.4 4.6l-1.8 1.8M6.4 17.6l-1.8 1.8" />
@@ -85,7 +91,7 @@
           <path d="M20.4 14.2A8.8 8.8 0 0 1 9.8 3.6 8.8 8.8 0 1 0 20.4 14.2Z" />
         </svg>
       </button>
-      <button id="nav-burger" class="nav-burger" type="button" aria-label="Open navigation" aria-expanded="false" aria-controls="nav-links">
+      <button id="nav-burger" class="nav-burger" type="button" aria-label="Open navigation" data-i18n-attr="aria-label:nav.burger.aria" aria-expanded="false" aria-controls="nav-links">
         <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
           <path class="burger-bars" d="M4 6h16M4 12h16M4 18h16" />
           <path class="burger-x" d="M6 6l12 12M18 6L6 18" />
