@@ -17,6 +17,7 @@ from pathlib import Path
 import markdown as _markdown
 
 from ghostmark.web.seo import breadcrumb_jsonld, breadcrumb_nav_html, jsonld_script_tag
+from ghostmark.web.static_versions import version_assets
 
 CONTENT_DIR = Path(__file__).parent / "content"
 
@@ -162,7 +163,7 @@ def render_article_page(
         '<a href="legal">Legal &amp; Terms</a><a href="privacy">Privacy</a></nav>'
     )
 
-    return f"""<!doctype html>
+    return version_assets(f"""<!doctype html>
 <html lang="{meta.lang}">
 <head>
   <base href="{base_path}">
@@ -205,4 +206,4 @@ def render_article_page(
   </main>{scripts_html}
 </body>
 </html>
-"""
+""")

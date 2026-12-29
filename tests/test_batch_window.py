@@ -489,7 +489,7 @@ def test_window_texts_are_served_and_translated_end_to_end(tmp):
         page = client.get("/batch").text
         assert EN_WINDOW in page and FR_WINDOW not in page
         # The French comes from the shared dictionary, applied by i18n-apply.js.
-        assert 'src="static/i18n-fr.js"' in page and 'data-i18n="batch.lot.window"' in page
+        assert 'src="static/i18n-fr.js?v=' in page and 'data-i18n="batch.lot.window"' in page
         offer = client.get("/api/batch/offer").json()
         assert offer["window_hours"] == 24 and offer["credits"] == 50 and offer["zip_hours"] == 1
         assert offer["price_cents"] == 199 and offer["min_files"] == 1 and offer["max_files"] == 50

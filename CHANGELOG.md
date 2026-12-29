@@ -4,6 +4,12 @@ All notable changes to MarkMyAss (engine name: GhostMark) are documented in this
 
 ## Unreleased
 
+### Fixed
+
+- After an update, browsers could show the new pages with the previous CSS and
+  JavaScript. Every local CSS and JS address now carries `?v=` and a hash of
+  the file, and HTML is sent with `Cache-Control: no-cache`.
+
 ### Changed
 
 - **French homepage at `/fr`**: same tool, already in French in the HTML, built

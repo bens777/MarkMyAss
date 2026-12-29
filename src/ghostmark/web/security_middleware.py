@@ -44,6 +44,10 @@ class SecurityHeadersMiddleware(BaseHTTPMiddleware):
         response.headers["Permissions-Policy"] = "geolocation=(), camera=(), microphone=(), interest-cohort=()"
         response.headers["Content-Security-Policy"] = _CSP
         response.headers["Server"] = "GhostMark"
+        # Pages name their CSS and JS by content version (static_versions.py):
+        # an old page kept by the browser would keep the old files too.
+        if response.headers.get("content-type", "").startswith("text/html"):
+            response.headers.setdefault("Cache-Control", "no-cache")
         return response
 
 

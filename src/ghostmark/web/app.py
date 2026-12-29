@@ -82,6 +82,7 @@ from ghostmark.web.landing import LASTMOD as LANDING_LASTMOD
 from ghostmark.web.quota import Decision, FreeQuota
 from ghostmark.web.security_middleware import RateLimitMiddleware, SecurityHeadersMiddleware
 from ghostmark.web.seo import jsonld_script_tag, software_application_jsonld, website_jsonld
+from ghostmark.web.static_versions import version_assets
 from ghostmark.web.stats import UsageStats
 
 STATIC_DIR = Path(__file__).parent / "static"
@@ -336,9 +337,10 @@ class TextIn(BaseModel):
 
 def _inject_base_href(html: str, base_path: str) -> str:
     """Rewrite the page so every relative link resolves correctly when served
-    under a reverse-proxy subpath (see /ghostmark deployment)."""
+    under a reverse-proxy subpath (see /ghostmark deployment), and version its
+    CSS and JS addresses."""
 
-    return html.replace("<head>", f'<head>\n  <base href="{base_path}">', 1)
+    return version_assets(html).replace("<head>", f'<head>\n  <base href="{base_path}">', 1)
 
 
 _UPLOAD_READ_CHUNK = 1024 * 1024  # 1 MB
@@ -429,7 +431,7 @@ def create_app(config: WebConfig | None = None, *, batch_gateway: Any = None) ->
         log.error("Unhandled error on %s %s: %s", request.method, request.url.path, exc.__class__.__name__)
         return JSONResponse({"detail": "An unexpected error occurred."}, status_code=500)
 
-    _not_found_html = f"""<!doctype html>
+    _not_found_html = version_assets(f"""<!doctype html>
 <html lang="en">
 <head>
   <base href="{config.base_path}">
@@ -463,7 +465,7 @@ def create_app(config: WebConfig | None = None, *, batch_gateway: Any = None) ->
   </main>
 </body>
 </html>
-"""
+""")
 
     @app.exception_handler(StarletteHTTPException)
     async def _http_exception_handler(request: Request, exc: StarletteHTTPException):
