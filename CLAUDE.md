@@ -35,6 +35,12 @@ Concretely:
 - When a dev server must be stopped, kill it by ITS specific PID (from
   launch output or the port's owning PID), never by image name.
 
+## Tests — run only what the change touches
+
+- Locally, run only the tests of the modified files. GitHub CI runs the
+  full suite.
+- Run the full suite locally only when the user explicitly asks for it.
+
 ## Environment quirks worth knowing
 
 - Headless Chromium in this environment defaults to
