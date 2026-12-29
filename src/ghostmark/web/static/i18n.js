@@ -78,13 +78,13 @@
     t: function (en, fr) {
       return this.locale === "fr-FR" && typeof fr === "string" ? fr : en;
     },
-    // Remember a language for the pages that serve both (/batch, /legal, /privacy).
+    // Persist a manual choice without reloading (the FR | EN links of /fr).
     saveLocale: function (loc) {
       if (SUPPORTED.indexOf(loc) === -1) return;
       try {
         localStorage.setItem(STORAGE_KEY, loc);
       } catch (e) {
-        /* storage blocked: those pages fall back to the browser language */
+        /* storage blocked: the browser language decides */
       }
     },
     // Persist a manual choice and reload so every surface (static DOM +
@@ -100,20 +100,15 @@
   // the pure resolver above and never touches document/localStorage.
   if (typeof document !== "undefined") {
     var root = document.documentElement;
-    // "/" and "/fr" are two addresses with their own language, already in the
-    // HTML: nothing to detect, translate or redirect there.
+    // Only /fr has this: always French, already translated by the server. The
+    // visitor's saved choice is neither used nor changed by reading it.
     var fixed = root.getAttribute("data-locale");
     var locale = fixed || resolveLocale(
       typeof navigator !== "undefined" ? navigator.language : "",
       readSaved()
     );
     api.locale = locale;
-    if (fixed) {
-      // Reading /fr is enough for /batch (payment), /legal and /privacy to follow in French.
-      if (fixed === "fr-FR") api.saveLocale(fixed);
-    } else {
-      root.setAttribute("lang", locale);
-    }
+    if (!fixed) root.setAttribute("lang", locale);
     if (!fixed && locale === "fr-FR") {
       // Hold the body hidden (see style.css) until i18n-apply.js swaps the
       // English source DOM to French, so there is no mixed-language flash.

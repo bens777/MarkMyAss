@@ -529,8 +529,8 @@ def test_switcher_changes_language_and_remembers_it_across_pages(server, browser
         page.goto(server + "privacy")
         page.wait_for_function("() => !document.documentElement.hasAttribute('data-i18n-pending')")
         assert page.locator("h1").inner_text().strip() == PRIVACY_TITLE_FR
-        page.locator(".brand-link").click()  # back to the French homepage
-        page.wait_for_url(server + "fr")
+        page.goto(server)
+        page.wait_for_function("() => !document.documentElement.hasAttribute('data-i18n-pending')")
         links = page.locator("footer .footer-legal a")
         assert [links.nth(i).inner_text().strip() for i in range(2)] == ["Mentions légales & CGV", "Confidentialité"]
         # Back to English through the switcher; the choice is remembered.

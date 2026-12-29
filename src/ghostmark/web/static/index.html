@@ -1,10 +1,10 @@
 <!doctype html>
-<html lang="en-US" data-locale="en-US">
+<html lang="en-US">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Claude Watermark Remover &amp; AI Metadata Cleaner | MarkMyAss</title>
-  <meta name="description" content="Open-source tool to inspect, remove and independently verify supported Claude and AI metadata, hidden Unicode and C2PA provenance signals. 1 free clean per day." data-i18n-attr="content:meta.description" />
+  <meta name="description" content="Open-source tool to inspect, remove and independently verify supported Claude and AI metadata, hidden Unicode and C2PA provenance signals. 1 free clean per day." />
   <meta name="robots" content="index, follow" />
   <meta name="google-site-verification" content="2nA1Zihmp_aHsAEwsfUbKiavUHbpFi_t7UKImOZrLDQ" />
   <link rel="canonical" href="{{PUBLIC_URL}}" />
@@ -14,8 +14,8 @@
   <link rel="alternate" hreflang="x-default" href="{{PUBLIC_URL}}" />
 
   <meta property="og:type" content="website" />
-  <meta property="og:title" content="Claude Watermark Remover & AI Metadata Cleaner | MarkMyAss" data-i18n-attr="content:meta.title" />
-  <meta property="og:description" content="MarkMyAss shows exactly what it removed — and what it cannot verify. Open source, no account, independently verified. 1 free clean per day, then €1.99 for 5 cleanings in 24 h." data-i18n-attr="content:meta.description" />
+  <meta property="og:title" content="Claude Watermark Remover & AI Metadata Cleaner | MarkMyAss" />
+  <meta property="og:description" content="MarkMyAss shows exactly what it removed — and what it cannot verify. Open source, no account, independently verified. 1 free clean per day, then €1.99 for 5 cleanings in 24 h." />
   <meta property="og:url" content="{{PUBLIC_URL}}" />
   <meta property="og:locale" content="en_US" />
   <meta property="og:locale:alternate" content="fr_FR" />
@@ -31,12 +31,12 @@
   <meta property="og:image:type" content="image/jpeg" />
   <meta property="og:image:width" content="1200" />
   <meta property="og:image:height" content="630" />
-  <meta property="og:image:alt" content="MarkMyAss — a pirate crew hunting ghosts on a ship, with the MarkMyAss skull logo" data-i18n-attr="content:meta.image.alt" />
+  <meta property="og:image:alt" content="MarkMyAss — a pirate crew hunting ghosts on a ship, with the MarkMyAss skull logo" />
   <meta name="twitter:card" content="summary_large_image" />
-  <meta name="twitter:title" content="Claude Watermark Remover & AI Metadata Cleaner | MarkMyAss" data-i18n-attr="content:meta.title" />
-  <meta name="twitter:description" content="Inspect, clean and independently verify AI metadata and supported provenance signals. Open source. 1 free clean per day." data-i18n-attr="content:meta.description" />
+  <meta name="twitter:title" content="Claude Watermark Remover & AI Metadata Cleaner | MarkMyAss" />
+  <meta name="twitter:description" content="Inspect, clean and independently verify AI metadata and supported provenance signals. Open source. 1 free clean per day." />
   <meta name="twitter:image" content="{{PUBLIC_URL}}/static/markmyass-social-v3.jpg" />
-  <meta name="twitter:image:alt" content="MarkMyAss — a pirate crew hunting ghosts on a ship, with the MarkMyAss skull logo" data-i18n-attr="content:meta.image.alt" />
+  <meta name="twitter:image:alt" content="MarkMyAss — a pirate crew hunting ghosts on a ship, with the MarkMyAss skull logo" />
 
   <link rel="icon" href="static/favicon.ico" sizes="48x48" />
   <link rel="icon" type="image/png" href="static/art/markmyass-logo-64.png" sizes="64x64" />
@@ -58,7 +58,7 @@
     </p>
 
     <nav class="top-nav">
-      <a href="." class="brand-link" data-i18n-attr="href:nav.home.href">
+      <a href="." class="brand-link">
         <img class="brand-mark" src="static/art/markmyass-logo-64.png" alt="" width="22" height="22" />
         MarkMyAss
       </a>
@@ -77,9 +77,9 @@
         <a href="https://github.com/bens777/MarkMyAss" rel="noopener">GitHub</a>
       </div>
       <div class="lang-switch" role="group" aria-label="Language" data-i18n-attr="aria-label:lang.switch.aria">
-        <a class="lang-option" href="fr" lang="fr" hreflang="fr" data-lang-link="fr-FR">FR</a>
+        <button type="button" class="lang-option" data-lang-set="fr-FR" lang="fr">FR</button>
         <span class="lang-sep" aria-hidden="true">|</span>
-        <a class="lang-option active" aria-current="page" href="." lang="en" hreflang="en" data-lang-link="en-US">EN</a>
+        <button type="button" class="lang-option" data-lang-set="en-US" lang="en">EN</button>
       </div>
       <a class="nav-cta" href="https://pixacash.com" rel="noopener" aria-label="Try PixaCash" data-i18n-attr="aria-label:nav.pixacash.aria"><span class="nav-cta-full" data-i18n="nav.pixacash.full">Try PixaCash</span><span class="nav-cta-short" aria-hidden="true" data-i18n="nav.pixacash.short">PixaCash →</span></a>
       <button id="theme-toggle" class="theme-toggle" type="button" aria-label="Switch to light mode" data-i18n-attr="aria-label:theme.toggle.aria">
@@ -535,6 +535,7 @@
         <a href="hidden-unicode-remover" data-i18n="footer.link.unicode">Hidden Unicode Remover</a>
         <a href="real-photo-labeled-ai-instagram" data-i18n="footer.link.instagram" data-i18n-attr="href:footer.link.instagram.href">Real Photo Labeled AI on Instagram</a>
         <a href="shopify-product-photos-ai-label" data-i18n="footer.link.shopify" data-i18n-attr="href:footer.link.shopify.href">Shopify Product Photos Labeled AI</a>
+        <a href="fr" lang="fr" hreflang="fr">Version française</a>
       </nav>
       <nav class="footer-sitemap footer-legal" aria-label="Legal pages" data-i18n-attr="aria-label:footer.legal.aria">
         <a href="legal" data-i18n="footer.legal">Legal &amp; Terms</a>

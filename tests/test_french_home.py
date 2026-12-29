@@ -80,8 +80,13 @@ def test_head_is_french_and_reciprocal_with_the_english_home(client):
         assert re.findall(r'rel="alternate" hreflang="([\w-]+)" href="([^"]+)"', page) == expected
 
 
-def test_english_home_keeps_its_title_and_h1(client):
-    html = client.get("/", headers={"accept-language": "fr-FR"}).text  # no language redirect either
+def test_home_is_unchanged_never_redirects_and_links_to_fr(client):
+    for path in ("/", "/fr"):
+        for language in ("fr-FR", "en-US"):
+            assert client.get(path, headers={"accept-language": language}, follow_redirects=False).status_code == 200
+    html = client.get("/").text
+    assert '<a href="fr" lang="fr" hreflang="fr">Version française</a>' in html.split("<footer>")[1]
+    assert html.count("data-lang-set=") == 2 and "data-locale" not in html
     assert "<title>Claude Watermark Remover &amp; AI Metadata Cleaner | MarkMyAss</title>" in html
     assert ">Claude Watermark Remover &amp; AI Provenance Cleaner</h1>" in html
 
@@ -91,6 +96,7 @@ def test_every_text_is_french_without_javascript(client):
     assert re.findall(r"<h1[^>]*>(.*?)</h1>", fr) == [H1]
     assert "data-i18n" not in fr and "{{" not in fr
     visible, texts = _visible(fr), _texts()
+    texts["hero.h1"] = texts["fr.h1"]
     for key, english in re.findall(r'data-i18n="([\w.]+)">([^<]{12,})<', en):
         french = _visible("<body>" + texts[key]).strip()
         assert french in visible, key
@@ -142,7 +148,10 @@ class _FakeStripe:
         }
 
 
-def test_tool_quota_and_payment_from_fr(tmp_path):
+@pytest.fixture
+def live(tmp_path):
+    """(url, fake Stripe, browser): the hosted app on a free port."""
+
     sync_api = pytest.importorskip("playwright.sync_api")
     uvicorn = pytest.importorskip("uvicorn")
     with socket.socket() as s:
@@ -167,53 +176,92 @@ def test_tool_quota_and_payment_from_fr(tmp_path):
                 pytest.skip(f"Playwright Chromium unavailable: {exc}")
             while not server.started:
                 time.sleep(0.05)
-            # An English browser: French must come from the page, not from detection.
-            context = browser.new_context(locale="en-US")
-            context.route("https://pay.test/**", lambda route: route.fulfill(body="stripe", content_type="text/html"))
-            page = context.new_page()
-
-            def clean_once():
-                page.fill("#text-input", "bon\u200bjour")
-                page.click("#btn-inspect")
-                page.locator("#btn-clean").click()
-
-            page.goto(f"{url}/fr")
-            assert page.evaluate("document.documentElement.lang") == "fr" and page.title() == TITLE
-            clean_once()
-            page.wait_for_selector("#btn-verify:visible")
-            assert page.url.split("#")[0] == f"{url}/fr"
-            page.goto(f"{url}/fr")
-            clean_once()
-            pay = page.locator("#quota-modal a.btn.primary")
-            assert pay.inner_text() == "Payer 1,99 € et continuer"
-            with context.expect_page() as opened:
-                pay.click()
-            batch = opened.value
-            batch.wait_for_selector("#btn-buy:visible")
-            assert batch.locator("h1").inner_text().startswith("5 nettoyages pendant")
-            batch.click("#btn-buy")
-            batch.wait_for_url("https://pay.test/**")
-            assert stripe.sent["locale"] == "fr" and stripe.sent["cancel"] == f"{url}/batch"
-            batch.goto(stripe.sent["success"].replace("{CHECKOUT_SESSION_ID}", "cs_test_fr"))
-            batch.wait_for_selector("#view-lot:not(.hidden)")
-            assert "5 nettoyages restants" in batch.locator("#lot-status").inner_text()
-            batch.click(".brand-link")
-            batch.wait_for_url(f"{url}/fr")
-            # Back on the first tab: the same text can now be cleaned with the paid lot.
-            page.click("#quota-modal button")
-            page.click("#btn-clean")
-            page.wait_for_selector("#btn-verify:visible")
-            assert "4 nettoyages restants" in page.locator("body").inner_text()
-            # Real links between the two homepages, whatever the browser language.
-            page.click("a[data-lang-link='en-US']")
-            page.wait_for_url(f"{url}/")
-            assert page.locator("h1").inner_text().startswith("Claude Watermark Remover")
-            french = browser.new_context(locale="fr-FR").new_page()
-            french.goto(url)
-            assert french.url == f"{url}/" and french.evaluate("document.documentElement.lang") == "en-US"
-            french.click("a[data-lang-link='fr-FR']")
-            french.wait_for_url(f"{url}/fr")
+            yield url, stripe, browser
             browser.close()
     finally:
         server.should_exit = True
         thread.join(timeout=10)
+
+
+def test_tool_quota_and_payment_from_fr(live):
+    url, stripe, browser = live
+    context = browser.new_context(locale="fr-FR")
+    context.route("https://pay.test/**", lambda route: route.fulfill(body="stripe", content_type="text/html"))
+    page = context.new_page()
+
+    def clean_once():
+        page.fill("#text-input", "bon\u200bjour")
+        page.click("#btn-inspect")
+        page.locator("#btn-clean").click()
+
+    page.goto(f"{url}/fr")
+    assert page.evaluate("document.documentElement.lang") == "fr" and page.title() == TITLE
+    clean_once()
+    page.wait_for_selector("#btn-verify:visible")
+    assert page.url.split("#")[0] == f"{url}/fr"
+    page.goto(f"{url}/fr")
+    clean_once()
+    pay = page.locator("#quota-modal a.btn.primary")
+    assert pay.inner_text() == "Payer 1,99 € et continuer"
+    with context.expect_page() as opened:
+        pay.click()
+    batch = opened.value
+    batch.wait_for_selector("#btn-buy:visible")
+    assert batch.locator("h1").inner_text().startswith("5 nettoyages pendant")
+    batch.click("#btn-buy")
+    batch.wait_for_url("https://pay.test/**")
+    assert stripe.sent["locale"] == "fr" and stripe.sent["cancel"] == f"{url}/batch"
+    batch.goto(stripe.sent["success"].replace("{CHECKOUT_SESSION_ID}", "cs_test_fr"))
+    batch.wait_for_selector("#view-lot:not(.hidden)")
+    assert "5 nettoyages restants" in batch.locator("#lot-status").inner_text()
+    batch.click(".brand-link")
+    batch.wait_for_url(f"{url}/fr")
+    # Back on the first tab: the same text can now be cleaned with the paid lot.
+    page.click("#quota-modal button")
+    page.click("#btn-clean")
+    page.wait_for_selector("#btn-verify:visible")
+    assert "4 nettoyages restants" in page.locator("body").inner_text()
+
+
+def _home(page) -> str:
+    page.wait_for_function("() => !document.documentElement.hasAttribute('data-i18n-pending')")
+    return "fr" if page.locator("#btn-inspect").inner_text() == "Inspecter" else "en"
+
+
+@pytest.mark.parametrize(("locale", "own", "other"), [("fr-FR", "fr", "en-US"), ("en-US", "en", "fr-FR")])
+def test_home_follows_the_browser_then_the_saved_choice(live, locale, own, other):
+    url, _, browser = live
+    page = browser.new_context(locale=locale).new_page()
+    page.goto(url)
+    assert _home(page) == own
+    with page.expect_navigation():  # switches in place
+        page.click(f"[data-lang-set='{other}']")
+    assert page.url.rstrip("/") == url and _home(page) == other[:2]
+    page.reload()
+    assert _home(page) == other[:2]
+
+
+@pytest.mark.parametrize("javascript", [True, False])
+def test_fr_is_always_french_and_never_changes_the_saved_choice(live, javascript):
+    url, _, browser = live
+    page = browser.new_context(locale="en-US", java_script_enabled=javascript).new_page()
+    page.goto(f"{url}/fr")
+    assert page.locator("h1").inner_text() == H1 and page.title() == TITLE
+    assert page.locator("html").get_attribute("lang") == "fr"
+    if javascript:
+        assert page.evaluate("localStorage.getItem('markmyass-language')") is None
+        page.goto(url)
+        assert _home(page) == "en"
+
+
+def test_en_on_fr_remembers_english_and_opens_the_home(live):
+    url, _, browser = live
+    page = browser.new_context(locale="fr-FR").new_page()
+    page.goto(f"{url}/fr")
+    page.click("[data-lang-link='en-US']")
+    page.wait_for_url(f"{url}/")
+    assert _home(page) == "en"
+    page.reload()
+    assert _home(page) == "en"
+    page.goto(f"{url}/fr")
+    assert page.locator("h1").inner_text() == H1
