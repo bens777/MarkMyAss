@@ -14,11 +14,15 @@
   "use strict";
 
   var dict = {
-    // Head of /fr (title, description, Open Graph, Twitter).
-    "meta.title": "Supprimer les métadonnées IA d'une photo | MarkMyAss",
-    "meta.description": "Votre photo est étiquetée IA ? Inspectez le fichier, supprimez ses métadonnées IA et vérifiez le résultat. 1 nettoyage gratuit par jour, sans compte.",
-    "meta.image.alt": "MarkMyAss — un équipage de pirates chasse des fantômes sur un navire, avec le logo tête de mort de MarkMyAss",
-    // Address of the French homepage, for every link back to it.
+    "meta.title": "Suppresseur de filigrane Claude & nettoyeur de métadonnées IA | MarkMyAss",
+
+    // Only on /fr, put in place by the server (ghostmark.web.french_home).
+    "fr.title": "Supprimer les métadonnées IA d'une photo | MarkMyAss",
+    "fr.description": "Votre photo est étiquetée IA ? Inspectez le fichier, supprimez ses métadonnées IA et vérifiez le résultat. 1 nettoyage gratuit par jour, sans compte.",
+    "fr.image.alt": "MarkMyAss — un équipage de pirates chasse des fantômes sur un navire, avec le logo tête de mort de MarkMyAss",
+    "fr.h1": "Supprimez les métadonnées IA de vos photos et fichiers",
+
+    // Address of the French homepage, for links back from /batch, /legal, /privacy.
     "nav.home.href": "fr",
     "nav.burger.aria": "Ouvrir la navigation",
     "theme.toggle.aria": "Passer en mode clair",
@@ -39,7 +43,7 @@
     "nav.pixacash.short": "PixaCash →",
     "lang.switch.aria": "Langue",
 
-    "hero.h1": "Supprimez les métadonnées IA de vos photos et fichiers",
+    "hero.h1": "Suppresseur de filigrane Claude &amp; nettoyeur de provenance IA",
     "hero.socialproof": "fichiers nettoyés avec MarkMyAss",
     "hero.flow.inspect": "Inspecter",
     "hero.flow.clean": "Nettoyer",

@@ -60,7 +60,7 @@
         if (loc !== MMA.locale && MMA.setLocale) MMA.setLocale(loc);
       });
     });
-    // Homepage: plain links between "/" and "/fr"; only remember the choice.
+    // /fr: links, so EN remembers English and then leads to "/".
     document.querySelectorAll("[data-lang-link]").forEach(function (link) {
       link.addEventListener("click", function () {
         if (MMA.saveLocale) MMA.saveLocale(link.getAttribute("data-lang-link"));
@@ -69,7 +69,7 @@
   }
 
   try {
-    if (MMA.locale === "fr-FR") applyFrench();
+    if (MMA.locale === "fr-FR" && !root.hasAttribute("data-locale")) applyFrench();
   } catch (e) {
     /* translation must never break the page -- fall back to English source */
   } finally {

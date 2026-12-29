@@ -7,8 +7,8 @@ All notable changes to MarkMyAss (engine name: GhostMark) are documented in this
 ### Changed
 
 - **French homepage at `/fr`**: same tool, already in French in the HTML, built
-  at startup from `index.html` and the `i18n-fr.js` dictionary. FR and EN are
-  now links between `/fr` and `/`; `/` no longer translates itself.
+  at startup from `index.html` and the `i18n-fr.js` dictionary. `/` still
+  follows the browser language and the visitor's saved choice.
 - **Homepage menu** now leads to the Instagram and Shopify pages, in the
   reader's language, and shows the paid offer (number and price from the
   configuration). Skill, Benchmarks and Run Models Locally are in the footer.

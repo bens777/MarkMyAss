@@ -69,7 +69,7 @@ def _fr_dict_keys() -> set[str]:
 
 
 def test_html_default_lang_is_en_us():
-    assert '<html lang="en-US" data-locale="en-US">' in INDEX_HTML
+    assert '<html lang="en-US">' in INDEX_HTML
 
 
 def test_locale_scripts_are_wired_in_order():
@@ -87,12 +87,10 @@ def test_storage_key_is_markmyass_language():
 
 
 def test_switcher_offers_exactly_the_two_locales():
-    # On the homepage they are real links between "/" and "/fr", not buttons.
-    assert re.findall(r'href="([^"]+)" lang="\w+" hreflang="(\w+)" data-lang-link="([^"]+)"', INDEX_HTML) == [
-        ("fr", "fr", "fr-FR"),
-        (".", "en", "en-US"),
-    ]
-    assert "data-lang-set" not in INDEX_HTML
+    assert 'data-lang-set="fr-FR"' in INDEX_HTML
+    assert 'data-lang-set="en-US"' in INDEX_HTML
+    # No stray unsupported locale switch buttons.
+    assert set(re.findall(r'data-lang-set="([^"]+)"', INDEX_HTML)) == {"fr-FR", "en-US"}
 
 
 def test_no_mixed_language_ui_every_marker_has_french():
@@ -109,8 +107,9 @@ def test_french_dict_has_no_orphan_keys():
     dom = _dom_i18n_keys()
     fr = _fr_dict_keys()
     # meta.title is applied to document.title, not to a DOM marker; the
-    # batch.err.* entries translate API error codes at runtime (batch.js).
-    orphans = sorted(k for k in fr - dom - {"meta.title"} if not k.startswith("batch.err."))
+    # batch.err.* entries translate API error codes at runtime (batch.js); the
+    # fr.* ones are placed on /fr by the server (ghostmark.web.french_home).
+    orphans = sorted(k for k in fr - dom - {"meta.title"} if not k.startswith(("batch.err.", "fr.")))
     assert not orphans, f"French keys with no matching marker: {orphans}"
 
 

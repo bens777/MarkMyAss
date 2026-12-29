@@ -1,8 +1,9 @@
 """/fr: the homepage, already in French in the HTML the server sends.
 
 Single source: the texts come from ``static/i18n-fr.js`` (the dictionary the
-browser uses on /batch, /legal and /privacy) and the structure from
-``static/index.html``. This module only merges the two, at startup.
+browser uses to translate "/") and the structure from ``static/index.html``.
+This module only merges the two, at startup. "/" itself is unchanged: it still
+follows the browser language and the visitor's saved choice.
 """
 
 from __future__ import annotations
@@ -37,14 +38,17 @@ def _end_of_content(html: str, tag: str, start: int) -> int:
     raise ValueError(f"<{tag}> is never closed")
 
 
+def _attribute(text: str) -> str:
+    return escape(text, quote=False).replace('"', "&quot;")
+
+
 def _translate_attributes(tag: str, spec: str, texts: dict[str, str]) -> str:
     for pair in spec.split(";"):
         name, key = (part.strip() for part in pair.split(":"))
         current = re.search(rf'(?<=\s){name}="[^"]*"', tag)
         if current is None:
             raise ValueError(f"attribute {name} is missing: {tag}")
-        value = escape(texts[key], quote=False).replace('"', "&quot;")
-        tag = f'{tag[: current.start()]}{name}="{value}"{tag[current.end() :]}'
+        tag = f'{tag[: current.start()]}{name}="{_attribute(texts[key])}"{tag[current.end() :]}'
     return tag
 
 
@@ -74,18 +78,41 @@ def french_home_template(index_html: str, js_source: str) -> str:
     """index.html -> its French version, placeholders ({{...}}) left in place."""
 
     texts = load_dictionary(js_source)
+    texts["hero.h1"] = texts["fr.h1"]
     html = translate(index_html, texts)
-    html = re.sub(r"<title>.*?</title>", lambda _: f"<title>{escape(texts['meta.title'], quote=False)}</title>", html, count=1)
-    path = PATH.lstrip("/")
-    for old, new in (
-        ('<html lang="en-US" data-locale="en-US">', '<html lang="fr" data-locale="fr-FR">'),
-        ('<link rel="canonical" href="{{PUBLIC_URL}}" />', f'<link rel="canonical" href="{{{{PUBLIC_URL}}}}{PATH}" />'),
-        ('<meta property="og:url" content="{{PUBLIC_URL}}" />', f'<meta property="og:url" content="{{{{PUBLIC_URL}}}}{PATH}" />'),
-        ('property="og:locale" content="en_US"', 'property="og:locale" content="fr_FR"'),
-        ('property="og:locale:alternate" content="fr_FR"', 'property="og:locale:alternate" content="en_US"'),
-        ('<a class="lang-option" href="fr"', '<a class="lang-option active" aria-current="page" href="fr"'),
-        ('<a class="lang-option active" aria-current="page" href="."', '<a class="lang-option" href="."'),
+    title = escape(texts["fr.title"], quote=False)
+    html = re.sub(r"<title>.*?</title>", lambda _: f"<title>{title}</title>", html, count=1)
+    for name, content in (
+        ('name="description"', texts["fr.description"]),
+        ('property="og:title"', texts["fr.title"]),
+        ('property="og:description"', texts["fr.description"]),
+        ('property="og:url"', "{{PUBLIC_URL}}" + PATH),
+        ('property="og:locale"', "fr_FR"),
+        ('property="og:locale:alternate"', "en_US"),
+        ('property="og:image:alt"', texts["fr.image.alt"]),
+        ('name="twitter:title"', texts["fr.title"]),
+        ('name="twitter:description"', texts["fr.description"]),
+        ('name="twitter:image:alt"', texts["fr.image.alt"]),
     ):
-        html = _swap(html, old, new)
+        old = re.search(rf'<meta {name} content="[^"]*" />', html)
+        if old is None:
+            raise ValueError(f"missing in index.html: {name}")
+        html = _swap(html, old.group(0), f'<meta {name} content="{_attribute(content)}" />')
+    path = PATH.lstrip("/")
+    for old_text, new_text in (
+        ('<html lang="en-US">', '<html lang="fr" data-locale="fr-FR">'),
+        ('<link rel="canonical" href="{{PUBLIC_URL}}" />', '<link rel="canonical" href="{{PUBLIC_URL}}' + PATH + '" />'),
+        ('<a href="." class="brand-link">', f'<a href="{path}" class="brand-link">'),
+        # Real links here: EN remembers English (i18n-apply.js), then opens "/".
+        (
+            '<button type="button" class="lang-option" data-lang-set="fr-FR" lang="fr">FR</button>',
+            f'<a class="lang-option active" aria-current="page" href="{path}" lang="fr" hreflang="fr" data-lang-link="fr-FR">FR</a>',
+        ),
+        (
+            '<button type="button" class="lang-option" data-lang-set="en-US" lang="en">EN</button>',
+            '<a class="lang-option" href="." lang="en" hreflang="en" data-lang-link="en-US">EN</a>',
+        ),
+    ):
+        html = _swap(html, old_text, new_text)
     # With <base>, a bare "#anchor" would leave /fr for the English homepage.
     return re.sub(r'href="#(?=[a-z])', f'href="{path}#', html)
