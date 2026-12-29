@@ -4,7 +4,7 @@ Vous photographiez vos produits vous-même. Vous retirez le fond, vous publiez s
 
 **Vérifiez vos photos avant de les publier.**
 
-[Inspecter une photo produit](.#input-section){.btn .primary}
+[Inspecter une photo produit](fr#input-section){.btn .primary}
 
 1 nettoyage gratuit par jour. Sans compte. JPG, PNG et WebP.
 
@@ -83,7 +83,7 @@ Un nettoyage par jour est gratuit. Pour 1,99 €, vous avez 5 nettoyages valable
 
 ## Vérifiez votre prochaine photo produit
 
-[Inspecter une photo gratuitement](.#input-section){.btn .primary}
+[Inspecter une photo gratuitement](fr#input-section){.btn .primary}
 
 Vous publiez surtout sur Instagram ? Lisez aussi : [photo réelle étiquetée IA sur Instagram](fr/photo-reelle-etiquetee-ia-instagram).
 

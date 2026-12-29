@@ -55,7 +55,7 @@ def test_head_is_complete_in_the_right_language(client, key):
         assert f'"{tag}"' in html, tag
     crumbs = json.loads(re.search(r'<script type="application/ld\+json">(.*?)</script>', html).group(1))
     assert crumbs["@type"] == "BreadcrumbList"
-    assert [e["item"] for e in crumbs["itemListElement"]] == [SITE, SITE + meta.path]
+    assert [e["item"] for e in crumbs["itemListElement"]] == [SITE + ("/fr" if lang == "fr" else ""), SITE + meta.path]
     if lang == "fr":
         assert "Skip to main content" not in html and "Mentions légales" in html and "Accueil" in html
 
@@ -69,7 +69,8 @@ def test_buttons_and_no_placeholder(client, key):
     assert 'href="batch"' in pay[0] and 'class="btn primary"' in pay[0]
     terms = "Conditions générales de vente" if lang == "fr" else "Terms of sale"
     assert re.search(rf'data-checkout-src[^>]*>[^<]*1[.,]99[^<]*</a></p>\s*<p class="checkout-terms"><a href="legal">{terms}</a></p>', html)
-    assert len(re.findall(r'<a class="btn primary" href="\.#input-section">', html)) >= 2
+    home = "fr" if lang == "fr" else r"\."
+    assert len(re.findall(rf'<a class="btn primary" href="{home}#input-section">', html)) >= 2
     assert '<script src="static/checkout.js"></script>' in html and "<script>" not in html
     assert "<!--" not in html and "CAPTURE" not in html and "[[" not in html and "SCREENSHOT" not in html and "{." not in html
 
@@ -97,7 +98,7 @@ def test_every_internal_link_works_with_the_base_tag(base_path, public_url):
                 seen.add(path)
             topic, lang = key.split("_")
             other = "shopify" if topic == "instagram" else "instagram"
-            assert CHECKOUT_SOURCES[f"{other}_{lang}"] in seen and {"/legal", "/privacy", "/"} <= seen
+            assert CHECKOUT_SOURCES[f"{other}_{lang}"] in seen and {"/legal", "/privacy", "/fr" if lang == "fr" else "/"} <= seen
 
 
 def test_pages_are_launched(client):
@@ -118,7 +119,7 @@ def test_footers_link_to_the_pages_in_the_readers_language(client):
     # Fixed-language pages: only the links of that language.
     for path in (p for p in INDEXABLE_PAGES if p != "/"):
         footer = client.get(path).text.split("<footer>")[1]
-        mine, other = ("fr", "en") if path.startswith("/fr/") else ("en", "fr")
+        mine, other = ("fr", "en") if path.startswith("/fr") else ("en", "fr")
         assert all(f'href="{p}"' in footer for p in _paths(mine)), path
         assert not any(f'href="{p}"' in footer for p in _paths(other)), path
     # Translated pages: English source, label and target both swapped to French.
@@ -159,8 +160,9 @@ def test_screenshots_appear_only_once_both_files_exist(tmp_path, monkeypatch):
 @pytest.mark.parametrize("key", KEYS)
 def test_header_links_to_the_tool(client, key):
     header = client.get(LANDING_PAGE_META[key].path).text.split("<header")[1].split("</header>")[0]
-    label = "Nettoyer une photo" if key.endswith("_fr") else "Clean a photo"
-    assert f'<a class="tool-link" href=".#input-section">{label}</a>' in header
+    home, label = ("fr", "Nettoyer une photo") if key.endswith("_fr") else (".", "Clean a photo")
+    assert f'<a class="tool-link" href="{home}#input-section">{label}</a>' in header
+    assert f'<a href="{home}" class="brand-link">' in header
 
 
 def test_other_article_pages_are_unchanged(client):

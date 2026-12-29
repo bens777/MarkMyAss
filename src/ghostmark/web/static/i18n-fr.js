@@ -1,5 +1,8 @@
 // French (fr-FR) translation set for the MarkMyAss homepage.
 //
+// The server also reads this file to build /fr (ghostmark.web.french_home):
+// keep one `"key": "text",` per line, with double quotes.
+//
 // English is the source language (the literal HTML in index.html), so this
 // file only needs to exist for fr-FR. Keys match the `data-i18n` /
 // `data-i18n-attr` markers in index.html one-for-one; tests/test_i18n.py
@@ -11,7 +14,14 @@
   "use strict";
 
   var dict = {
-    "meta.title": "Suppresseur de filigrane Claude & nettoyeur de métadonnées IA | MarkMyAss",
+    // Head of /fr (title, description, Open Graph, Twitter).
+    "meta.title": "Supprimer les métadonnées IA d'une photo | MarkMyAss",
+    "meta.description": "Votre photo est étiquetée IA ? Inspectez le fichier, supprimez ses métadonnées IA et vérifiez le résultat. 1 nettoyage gratuit par jour, sans compte.",
+    "meta.image.alt": "MarkMyAss — un équipage de pirates chasse des fantômes sur un navire, avec le logo tête de mort de MarkMyAss",
+    // Address of the French homepage, for every link back to it.
+    "nav.home.href": "fr",
+    "nav.burger.aria": "Ouvrir la navigation",
+    "theme.toggle.aria": "Passer en mode clair",
 
     "a11y.skip": "Aller au contenu principal",
     "promo.top": "Open source · 1 nettoyage gratuit par jour",
@@ -29,7 +39,7 @@
     "nav.pixacash.short": "PixaCash →",
     "lang.switch.aria": "Langue",
 
-    "hero.h1": "Suppresseur de filigrane Claude &amp; nettoyeur de provenance IA",
+    "hero.h1": "Supprimez les métadonnées IA de vos photos et fichiers",
     "hero.socialproof": "fichiers nettoyés avec MarkMyAss",
     "hero.flow.inspect": "Inspecter",
     "hero.flow.clean": "Nettoyer",
@@ -230,7 +240,7 @@
     "batch.buy.button": "Obtenir <span class='offer-credits'>5</span> nettoyages — <span class='offer-price'>1,99 €</span>",
     "batch.buy.fact6": "Vos nettoyages sont valables <strong><span class='offer-hours'>24</span> h à partir du paiement</strong>, tant qu'il en reste. Revenez sur cette page (ou utilisez votre lien de récupération) autant de fois que nécessaire ; passé ce délai, le lot prend fin. Une fois créé, le ZIP reste téléchargeable pendant <span class='offer-zip-hours'>1</span> heure.",
     "batch.buy.terms": "Paiement unique · Sans compte · <span class='offer-credits'>5</span> nettoyages · <span class='offer-hours'>24</span> h à partir du paiement · <span class='offer-max-file'>10</span> Mo maximum par fichier · <span class='offer-max-total'>64</span> Mo maximum par lot",
-    "batch.buy.freenote": "Vous préférez le gratuit ? Lancez MarkMyAss vous-même avec Docker ou le CLI — c'est open source et gratuit — ou utilisez le <a href='.'>nettoyeur fichier par fichier</a> (1 nettoyage gratuit par jour).",
+    "batch.buy.freenote": "Vous préférez le gratuit ? Lancez MarkMyAss vous-même avec Docker ou le CLI — c'est open source et gratuit — ou utilisez le <a href='fr'>nettoyeur fichier par fichier</a> (1 nettoyage gratuit par jour).",
     "batch.verify.status": "Confirmation de votre paiement auprès de Stripe…",
     "batch.verify.back": "Retour à la page de traitement par lot",
     "batch.lot.lead": "Paiement confirmé. Sélectionnez vos fichiers (jusqu'à <span class='offer-credits'>5</span> images ou PDF) pour lancer le traitement.",

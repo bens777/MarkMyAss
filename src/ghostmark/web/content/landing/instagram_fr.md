@@ -4,7 +4,7 @@ Vous avez pris la photo vous-même. Vous avez seulement retiré un fond ou effac
 
 **Vérifiez le fichier avant de publier.**
 
-[Inspecter ma photo](.#input-section){.btn .primary}
+[Inspecter ma photo](fr#input-section){.btn .primary}
 
 1 nettoyage gratuit par jour. Sans compte. JPG, PNG et WebP.
 
@@ -35,7 +35,7 @@ C'est un seul essai, pas une garantie : Instagram peut utiliser d'autres signaux
 2. **Nettoyez.** Les métadonnées prises en charge sont retirées. Votre fichier d'origine n'est jamais modifié.
 3. **Contrôlez.** Une seconde vérification indépendante montre ce qui a été retiré et ce qui ne peut pas être vérifié.
 
-[Vérifier ma photo maintenant](.#input-section){.btn .primary}
+[Vérifier ma photo maintenant](fr#input-section){.btn .primary}
 
 ## Votre photo est déjà publiée ?
 
@@ -94,6 +94,6 @@ Il n'y a pas de compte. Les détails sont dans la [politique de confidentialité
 
 ## Vérifiez avant de publier
 
-[Inspecter ma photo gratuitement](.#input-section){.btn .primary}
+[Inspecter ma photo gratuitement](fr#input-section){.btn .primary}
 
 MarkMyAss est indépendant et n'est ni affilié à Meta ou Instagram, ni approuvé par eux.

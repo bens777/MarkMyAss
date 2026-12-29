@@ -1,0 +1,91 @@
+"""/fr: the homepage, already in French in the HTML the server sends.
+
+Single source: the texts come from ``static/i18n-fr.js`` (the dictionary the
+browser uses on /batch, /legal and /privacy) and the structure from
+``static/index.html``. This module only merges the two, at startup.
+"""
+
+from __future__ import annotations
+
+import json
+import re
+from html import escape
+
+PATH = "/fr"
+LASTMOD = "2026-12-29"  # sitemap date: update it when the page changes
+
+_ENTRY = re.compile(r'^\s*"([\w.]+)":\s*("(?:[^"\\]|\\.)*"),?\s*$', re.M)
+_MARKED = re.compile(r'<(\w+)\b[^>]*?\sdata-i18n="([\w.]+)"[^>]*>')
+_MARKED_ATTR = re.compile(r'<\w+\b[^>]*?\sdata-i18n-attr="([^"]+)"[^>]*>')
+
+
+def load_dictionary(js_source: str) -> dict[str, str]:
+    """The ``dict`` object of i18n-fr.js (one ``"key": "text",`` per line)."""
+
+    block = js_source.split("var dict = {", 1)[1].split("\n  };", 1)[0]
+    return {key: json.loads(value) for key, value in _ENTRY.findall(block)}
+
+
+def _end_of_content(html: str, tag: str, start: int) -> int:
+    """Index of the closing tag matching a ``tag`` whose content starts at ``start``."""
+
+    depth = 1
+    for match in re.compile(rf"<(/?){tag}\b[^>]*>").finditer(html, start):
+        depth += -1 if match.group(1) else 1
+        if depth == 0:
+            return match.start()
+    raise ValueError(f"<{tag}> is never closed")
+
+
+def _translate_attributes(tag: str, spec: str, texts: dict[str, str]) -> str:
+    for pair in spec.split(";"):
+        name, key = (part.strip() for part in pair.split(":"))
+        current = re.search(rf'(?<=\s){name}="[^"]*"', tag)
+        if current is None:
+            raise ValueError(f"attribute {name} is missing: {tag}")
+        value = escape(texts[key], quote=False).replace('"', "&quot;")
+        tag = f'{tag[: current.start()]}{name}="{value}"{tag[current.end() :]}'
+    return tag
+
+
+def translate(html: str, texts: dict[str, str]) -> str:
+    """Do once, on the server, what i18n-apply.js does in the browser.
+
+    The markers are removed: nothing is left for the browser to translate. A
+    missing text raises KeyError rather than serving a half-English page.
+    """
+
+    html = _MARKED_ATTR.sub(lambda m: _translate_attributes(m.group(0), m.group(1), texts), html)
+    out, position = [], 0
+    while match := _MARKED.search(html, position):
+        out += [html[position : match.end()], texts[match.group(2)]]
+        position = _end_of_content(html, match.group(1), match.end())
+    out.append(html[position:])
+    return re.sub(r'\sdata-i18n(?:-attr)?="[^"]*"', "", "".join(out))
+
+
+def _swap(html: str, old: str, new: str) -> str:
+    if html.count(old) != 1:
+        raise ValueError(f"expected exactly once in index.html: {old}")
+    return html.replace(old, new)
+
+
+def french_home_template(index_html: str, js_source: str) -> str:
+    """index.html -> its French version, placeholders ({{...}}) left in place."""
+
+    texts = load_dictionary(js_source)
+    html = translate(index_html, texts)
+    html = re.sub(r"<title>.*?</title>", lambda _: f"<title>{escape(texts['meta.title'], quote=False)}</title>", html, count=1)
+    path = PATH.lstrip("/")
+    for old, new in (
+        ('<html lang="en-US" data-locale="en-US">', '<html lang="fr" data-locale="fr-FR">'),
+        ('<link rel="canonical" href="{{PUBLIC_URL}}" />', f'<link rel="canonical" href="{{{{PUBLIC_URL}}}}{PATH}" />'),
+        ('<meta property="og:url" content="{{PUBLIC_URL}}" />', f'<meta property="og:url" content="{{{{PUBLIC_URL}}}}{PATH}" />'),
+        ('property="og:locale" content="en_US"', 'property="og:locale" content="fr_FR"'),
+        ('property="og:locale:alternate" content="fr_FR"', 'property="og:locale:alternate" content="en_US"'),
+        ('<a class="lang-option" href="fr"', '<a class="lang-option active" aria-current="page" href="fr"'),
+        ('<a class="lang-option active" aria-current="page" href="."', '<a class="lang-option" href="."'),
+    ):
+        html = _swap(html, old, new)
+    # With <base>, a bare "#anchor" would leave /fr for the English homepage.
+    return re.sub(r'href="#(?=[a-z])', f'href="{path}#', html)

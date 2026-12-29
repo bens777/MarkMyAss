@@ -37,6 +37,24 @@ _APPLICATION_DESCRIPTION = (
 )
 
 
+_APPLICATION_DESCRIPTION_FR = (
+    "Outil open source pour inspecter, supprimer et vérifier de façon indépendante "
+    "les métadonnées IA, l'Unicode caché et les signaux de provenance C2PA pris en "
+    "charge dans les textes, les PDF et les images."
+)
+
+
+def _offers_fr(offers: Any, free_per_day: int, max_files: int) -> Any:
+    if not isinstance(offers, list):
+        return offers
+    texts = (
+        ("Version en ligne gratuite", f"{free_per_day} nettoyage gratuit par jour et par navigateur (fichiers et texte collé)."),
+        (f"{max_files} nettoyages pendant 24 heures", f"{max_files} nettoyages (fichiers ou texte collé) valables 24 heures, en un seul paiement."),
+        ("CLI, interface locale et Skill open source", "Gratuit et open source (MIT) ; fonctionne sur votre ordinateur, sans limite quotidienne."),
+    )
+    return [{**offer, "name": name, "description": text} for offer, (name, text) in zip(offers, texts, strict=True)]
+
+
 def _offers(base: str, free_per_day: int, price_cents: int | None, max_files: int) -> tuple[bool, Any]:
     """(isAccessibleForFree, offers). With a daily free limit the hosted tool is
     NOT simply free: a limited free offer + a paid batch offer + the free
@@ -71,19 +89,21 @@ def _offers(base: str, free_per_day: int, price_cents: int | None, max_files: in
 
 
 def software_application_jsonld(
-    public_url: str, *, free_per_day: int = 0, batch_price_cents: int | None = None, batch_max_files: int = 5
+    public_url: str, *, free_per_day: int = 0, batch_price_cents: int | None = None, batch_max_files: int = 5, lang: str = "en"
 ) -> dict[str, Any]:
     """SoftwareApplication structured data. No aggregateRating/review --
     GhostMark has no real review corpus and will not invent one."""
 
     base = public_url.rstrip("/")
     free, offers = _offers(base, free_per_day, batch_price_cents, batch_max_files)
+    if lang == "fr":
+        offers = _offers_fr(offers, free_per_day, batch_max_files)
     return {
         "@context": "https://schema.org",
         "@type": "SoftwareApplication",
         "name": SITE_NAME,
         "url": base,
-        "description": _APPLICATION_DESCRIPTION,
+        "description": _APPLICATION_DESCRIPTION_FR if lang == "fr" else _APPLICATION_DESCRIPTION,
         "applicationCategory": "DeveloperApplication",
         "operatingSystem": "Web, Windows, macOS, Linux",
         "isAccessibleForFree": free,

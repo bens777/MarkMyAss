@@ -46,7 +46,7 @@ def _meta(key: str, title: str, description: str, crumb: str) -> PageMeta:
         title=title,
         description=description,
         path=path,
-        breadcrumbs=(("Accueil" if lang == "fr" else "Home", "/"), (crumb, path)),
+        breadcrumbs=(("Accueil", "/fr") if lang == "fr" else ("Home", "/"), (crumb, path)),
         lang=lang,
         alternates=(("fr", CHECKOUT_SOURCES[f"{topic}_fr"]), ("en", english), ("x-default", english)),
         social_image="/static/markmyass-social-v3.jpg",
@@ -110,9 +110,13 @@ def _language_links(meta: PageMeta) -> str:
     return f'<nav class="lang-switch" aria-label="{label}">' + '<span class="lang-sep" aria-hidden="true">|</span>'.join(links) + "</nav>"
 
 
+def _home(meta: PageMeta) -> str:
+    return "fr" if meta.lang == "fr" else "."
+
+
 def _tool_link(meta: PageMeta) -> str:
     label = "Nettoyer une photo" if meta.lang == "fr" else "Clean a photo"
-    return f'<a class="tool-link" href=".#input-section">{label}</a>'
+    return f'<a class="tool-link" href="{_home(meta)}#input-section">{label}</a>'
 
 
 def render_landing_pages(*, base_path: str, public_url: str, nav_html: str) -> dict[str, str]:
@@ -124,7 +128,7 @@ def render_landing_pages(*, base_path: str, public_url: str, nav_html: str) -> d
             body_html=_body_html(key, meta.lang),
             base_path=base_path,
             public_url=public_url,
-            nav_html=nav_html.replace("</header>", _tool_link(meta) + _language_links(meta) + "</header>"),
+            nav_html=nav_html.replace('<a href="."', f'<a href="{_home(meta)}"').replace("</header>", _tool_link(meta) + _language_links(meta) + "</header>"),
             scripts=("static/checkout.js",),
         )
         for key, meta in LANDING_PAGE_META.items()

@@ -361,7 +361,7 @@ def test_footer_links_are_served_on_every_public_page(client):
         html = client.get(path).text
         footer = html.split("<footer>")[1]
         assert 'href="legal"' in footer and 'href="privacy"' in footer, path
-        labels = FOOTER_FR.values() if path.startswith("/fr/") else ("Legal &amp; Terms", "Privacy")
+        labels = FOOTER_FR.values() if path.startswith("/fr") else ("Legal &amp; Terms", "Privacy")
         assert all(label in footer for label in labels), path
     # The 404 page too.
     html = client.get("/no-such-page", headers={"accept": "text/html"}).text
@@ -529,8 +529,8 @@ def test_switcher_changes_language_and_remembers_it_across_pages(server, browser
         page.goto(server + "privacy")
         page.wait_for_function("() => !document.documentElement.hasAttribute('data-i18n-pending')")
         assert page.locator("h1").inner_text().strip() == PRIVACY_TITLE_FR
-        page.goto(server)
-        page.wait_for_function("() => !document.documentElement.hasAttribute('data-i18n-pending')")
+        page.locator(".brand-link").click()  # back to the French homepage
+        page.wait_for_url(server + "fr")
         links = page.locator("footer .footer-legal a")
         assert [links.nth(i).inner_text().strip() for i in range(2)] == ["Mentions légales & CGV", "Confidentialité"]
         # Back to English through the switcher; the choice is remembered.

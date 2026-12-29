@@ -60,6 +60,12 @@
         if (loc !== MMA.locale && MMA.setLocale) MMA.setLocale(loc);
       });
     });
+    // Homepage: plain links between "/" and "/fr"; only remember the choice.
+    document.querySelectorAll("[data-lang-link]").forEach(function (link) {
+      link.addEventListener("click", function () {
+        if (MMA.saveLocale) MMA.saveLocale(link.getAttribute("data-lang-link"));
+      });
+    });
   }
 
   try {
